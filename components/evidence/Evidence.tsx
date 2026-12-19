@@ -12,7 +12,9 @@ const A = ROWS.filter((r) => r.a.right).length, B = ROWS.filter((r) => r.b.right
 // Where the thing is, circled by hand, as shares of the photo: x, y, radius of the width.
 const RINGS: Record<string, [number, number, number]> = { "camera 142013_499": [.447, .53, .13], "sunscreen 143834_728": [.88, .463, .14], "plant 130453_706": [.21, .09, .14], "reframe 133006_022": [.29, .22, .21], "biscuit 134426_878": [.66, .33, .26], "chips 134426_878": [.49, .43, .2], "fire extinguisher 134410_867": [.665, .52, .18], "trash 134409_267": [.64, .5, .28], "bottle 133007_087": [.53, .45, .17], "santa 133003_088": [.5, .38, .14], "coca cola 131314_757": [.54, .485, .28], "shoe 131614_657": [.5, .6, .16], "vision hack 131425_865": [.37, .6, .22], "defy expectations 142040_436": [.47, .42, .29] };
 
-export function Evidence({ back }: { back: string }) {
+export function Evidence() {
+  const [back, setBack] = useState("/present#7"); // ?from=7 is the slide to go back to
+  useEffect(() => { const from = Number(new URLSearchParams(location.search).get("from")); if (from >= 1 && from <= 9) setBack(`/present#${from}`); }, []);
   const [at, setAt] = useState(() => ORDER.findIndex((r) => r.c.thing === "camera")), [big, setBig] = useState<{ n: string; thing: string } | null>(null);
   const router = useRouter(), dialog = useRef<HTMLDialogElement>(null), row = ORDER[at];
   const step = useCallback((d: number) => setAt((i) => (i + d + N) % N), []);

@@ -1,24 +1,28 @@
-// The slides after the eye: two on the problem, one on what we are building, one on the models we tried, one on how a question travels, one on the result, one on what it costs. Sources and sums: content/data-sources.md
+// The slides after the eye: two on the problem, one on what we are building, one with two real walks, one on the models we tried, one on how a question travels, one on the result, one on what it costs. Sources and sums: content/data-sources.md
 import Link from "next/link";
+import { Demo } from "./Demo.tsx";
+import { Walks } from "./Walks.tsx";
 import { How, STEPS, type Walk } from "./How.tsx";
 
 const YEARS = [ // millions of Indians aged 60+: UN population (WPP 2024, medium) × LASI-DAD rates, 7.2% dementia and 17.6% mild disorder
   { year: 2026, all: 42, dementia: 12 }, { year: 2030, all: 47, dementia: 14 }, { year: 2035, all: 56, dementia: 16 }, { year: 2040, all: 64, dementia: 19 },
 ];
-/** share: how much of the eye's ring lights up. It is the number on the slide, drawn to scale. chart: fills the slide, and the eye dims. picture: the object to show in the eye. evidence: the page that proves it (the button, E or scrolling down opens it). steps: → walks through these before the next slide. */
-type Slide = { share: number; title: React.ReactNode; lead?: string; body?: React.ReactNode; source: string; picture?: string; evidence?: string; chart?: (w: Walk) => React.ReactNode; steps?: number };
+/** share: how much of the eye's ring lights up. It is the number on the slide, drawn to scale. chart: fills the slide, and the eye dims. picture: the object to show in the eye. evidence: the page that proves it (the button, E or scrolling down opens it). steps: → walks through these before the next slide. own: the slide uses ↑ ↓ and Space itself. */
+type Slide = { share: number; title: React.ReactNode; lead?: string; body?: React.ReactNode; source: string; picture?: string; evidence?: string; chart?: (w: Walk) => React.ReactNode; steps?: number; own?: boolean };
 export const SLIDES: Slide[] = [
   { share: 0, title: <>I’m 32. I forget where I keep things.</>, lead: "My friends and family make fun of me. But it isn’t only me, and it gets serious with age.", chart: Ages,
     source: "32: US adults aged 18–39, 9.7% in 2023 against 5.1% in 2013, self-reported. Neurology, 2025. 45: UK study, 7,390 people over 10 years. BMJ, 2012; population, UN, 2024. 60: 17.6% mild and 7.2% major neurocognitive disorder. LASI-DAD, 4,096 people. PLOS ONE, 2024." },
   { share: 0, title: <>64 million Indians by 2040.</>, lead: "Over 60, and living with a memory or thinking disorder. Worldwide, dementia alone could reach 115 million.", chart: Chart,
     source: "Our estimate: UN population aged 60+ (2024) × today’s rates from LASI-DAD, assuming the rates stay the same. World: Alzheimer’s Disease International, 2017." },
-  { share: 0, title: <>So I’m building a third eye.</>, lead: "Trinetra remembers where I left things. Made for glasses like B by Lenskart, on an iPhone today.", chart: Idea,
-    source: "A real question and answer from today, 19 December, 2:22 PM. Photos taken by the app at this venue, with faces covered." },
+  { share: 0, title: <>So I’m building a third eye.</>, lead: "Trinetra remembers where I left things. Made for glasses like B by Lenskart, on an iPhone today.", chart: Demo, own: true,
+    source: "Screen recording of the app on an iPhone 15, 19 December, 2:04 PM. Not sped up." },
+  { share: 0, title: <>I walked around. Then I asked.</>, lead: "Two real walks at this venue, and what Trinetra said when I asked about them.", chart: Walks, own: true,
+    source: "Phone log, 19 December. The percentage is how sure Moondream was, then the time it took. Marked by eye. “Mic system” showed a speaker on a stand. “Christmas tree” was missed at 2:21 PM; that failure is now fixed." },
   { share: 0, title: <>YOLO found my keys 0 times out of 11.</>, lead: "It needs a model that can spot my things. Moondream was the first to find both keys and ID card.", chart: Tried,
     source: "Tested on a Mac with our own recording, 18 December: 11 photos with the keys, 7 with the card. YOLO-World small, Mirage, Qwen2.5-VL 3B and Moondream 2. Moondream looked twice at each find. One small test, in one room." },
   { share: 0, picture: "keys", title: <>What happens when I ask.</>, chart: How, steps: STEPS,
     source: "Two real questions from the phone log, 19 December, 1:11 PM and 1:56 PM. The bars are only a drawing of the numbers. After its check, Moondream gives a score for “yes”: 80% or more counts." },
-  { share: 0, picture: "keys", evidence: "/evidence?from=6", title: <>From 74% right to 87%.</>, lead: "The first version always showed its best guess. Now a second model checks it first, and can say no.", chart: Score,
+  { share: 0, picture: "keys", evidence: "/evidence?from=7", title: <>From 74% right to 87%.</>, lead: "The first version always showed its best guess. Now a second model checks it first, and can say no.", chart: Score,
     source: "Score: 23 things we asked for at this venue, on an iPhone 15, marked by eye. The check alone got 18; fixing two failures today made it 20. Questions: phone log, 11 AM to 3:28 PM. Median 3.8 seconds, slowest 27.7." },
   { share: 0, title: <>$0 for each question.</>, lead: "Every model runs on the phone, so there’s no server or AI bill when you ask.", chart: Cost,
     source: "Measured on an iPhone 15. Not counted: battery, storage and the one-time download. MobileCLIP2 is licensed for research only: to sell this, we’d need a licence or another search model." },
@@ -122,15 +126,5 @@ function Tried() {
         <p><b>Why Moondream worked</b>You can ask it a question about the photo.</p>
         <p><b>How we use it now</b>MobileCLIP picks the photos. Moondream checks them.</p>
       </div></div>
-  );
-}
-
-function Idea() {
-  return (
-    <div className="idea">
-      <div><div className="idea-show">{["131614_657", "134410_867", "142013_499"].map((p) => <img key={p} src={`/evidence/${p}.jpg`} alt="" />)}</div><p><b>It sees</b>The camera keeps photos as I go about my day.</p></div>
-      <div><div className="idea-show"><span className="idea-say">“Where is my camera?”</span></div><p><b>I ask</b>Out loud, in my own words.</p></div>
-      <div><div className="idea-show"><span className="idea-photo"><img src="/evidence/142013_499.jpg" alt="My camera on the meeting room table" /><i /></span><span className="idea-say small">“Camera: seen 2 minutes ago.”</span></div><p><b>It answers</b>With the photo, so I know where to look.</p></div>
-    </div>
   );
 }
