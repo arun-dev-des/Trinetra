@@ -7,6 +7,8 @@ import UIKit
 struct Frame {
     let pixelBuffer: CVPixelBuffer
     let time: Date
+    /// Higher is sharper. Measured on the camera's thread, and only for frames handed to the skills.
+    var sharpness = 0.0
 
     var image: UIImage? {
         let ci = CIImage(cvPixelBuffer: pixelBuffer)
@@ -17,8 +19,7 @@ struct Frame {
     static let context = CIContext()
 
     /// Mean absolute Laplacian of the green channel on a coarse grid: higher is sharper.
-    var sharpness: Double {
-        let buffer = pixelBuffer
+    static func sharpness(of buffer: CVPixelBuffer) -> Double {
         CVPixelBufferLockBaseAddress(buffer, .readOnly)
         defer { CVPixelBufferUnlockBaseAddress(buffer, .readOnly) }
         guard let base = CVPixelBufferGetBaseAddress(buffer)?.assumingMemoryBound(to: UInt8.self) else { return 0 }
@@ -104,13 +105,14 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, @unc
 
     func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
         guard let buffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
-        let frame = Frame(pixelBuffer: buffer, time: Date())
+        var frame = Frame(pixelBuffer: buffer, time: Date())
         lock.withLock { _latest = frame }
 
         let fps = self.fps
         guard fps > 0, frame.time.timeIntervalSince(lastSent) >= 1 / fps else { return }
         lastSent = frame.time
-        DispatchQueue.main.async { [weak self] in self?.onFrame?(frame) }
+        frame.sharpness = Frame.sharpness(of: buffer)
+        DispatchQueue.main.async { [weak self, frame] in self?.onFrame?(frame) }
     }
 }
 

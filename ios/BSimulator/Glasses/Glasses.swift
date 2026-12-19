@@ -19,16 +19,25 @@ final class Glasses: ObservableObject {
     }
 
     let camera = Camera()
+    /// Made once, before the camera starts. See CameraPreview.
+    private(set) lazy var preview = CameraPreview.PreviewView(session: camera.session)
     private let ears = Ears()
     private let voice = Voice()
     private let taps = Taps()
 
-    let skill: any Skill = FindThingsSkill()
+    enum Tab: Hashable { case ask, record }
+
+    let finder = FindThingsSkill()
+    let recorder = RecorderSkill()
+    /// The open tab decides who hears speech and taps. The camera feeds both:
+    /// memory keeps watching, and a recording goes on, whichever tab is open.
+    @Published var tab = Tab.ask
+    var skill: any Skill { tab == .ask ? finder : recorder }
     @Published private(set) var entries: [LogLine] = []
     @Published private(set) var heard = ""
     @Published private(set) var route = ""
     @Published private(set) var speaking = false
-    @Published private(set) var framesDelivered = 0
+    private(set) var framesDelivered = 0
     @Published private(set) var online = true
     /// A picture a skill put on the debug screen (the glasses have no display).
     @Published private(set) var shownImage: UIImage?
@@ -91,15 +100,16 @@ final class Glasses: ObservableObject {
             MainActor.assumeIsolated {
                 guard let self else { return }
                 let online = path.status == .satisfied
-                if online != self.online { self.log(.info, online ? "Back online." : "Offline. Everything still works.") }
+                if online != self.online { self.log(.info, online ? "Back online." : "Offline. Answers now come from the phone.") }
                 self.online = online
             }
         }
         network.start(queue: .main)
 
+        _ = preview
         camera.onFrame = { [weak self] frame in self?.deliver(frame) }
         camera.start { [weak self] error in self?.log(.error, error) }
-        camera.fps = skill.framesPerSecond
+        camera.fps = max(finder.framesPerSecond, recorder.framesPerSecond)
 
         voice.onSpeakingChanged = { [weak self] speaking in
             self?.speaking = speaking
@@ -108,14 +118,24 @@ final class Glasses: ObservableObject {
         ears.onPartial = { [weak self] text in self?.heard = text }
         ears.onFinal = { [weak self] text in self?.hear(text) }
         ears.onError = { [weak self] error in self?.log(.error, error) }
+        ears.hints = FindThingsSkill.hints
         if micOn { ears.start() }
 
         taps.onTap = { [weak self] tap in self?.tap(tap, source: "headset") }
         taps.start()
 
         log(.info, "Glasses on. Route: \(route). Speech recognition: \(ears.onDevice ? "on-device" : "needs internet").")
-        skill.onStart(self)
+        finder.onStart(self)
+        recorder.onStart(self)
     }
+
+    /// The camera stops when the app leaves the screen, so a recording ends there.
+    func leftScreen() {
+        recorder.stop(self, because: "The camera can't run in the background, so recording stopped. ")
+    }
+
+    /// Stop talking.
+    func hush() { voice.stop() }
 
     // MARK: - Event routing (also used by the debug buttons)
 
@@ -129,13 +149,29 @@ final class Glasses: ObservableObject {
         heard = ""
         guard !text.isEmpty else { return }
         log(.heard, text)
-        if Commands.handle(text, self) { return }
+        if recorder.command(text, onTab: tab == .record) != nil {
+            tab = .record
+            return recorder.session == nil ? recorder.start(self) : recorder.stop(self)
+        }
+        let takingNotes = tab == .record && recorder.session != nil
+        if !takingNotes {
+            if Commands.handle(text, self) { return }
+            if FindThingsSkill.thing(in: text) != nil { tab = .ask }  // a question is answered from either tab
+        }
         skill.onSpeech(text, self)
+    }
+
+    /// Typed on the Ask tab, where a bare "keys" is enough.
+    func ask(_ text: String) {
+        let lower = text.lowercased(), words = lower.split(separator: " ").count
+        let isCommand = ["memory", "watching", "forget", "recording"].contains { lower.contains($0) }
+        hear(words > 0 && words <= 4 && !isCommand && FindThingsSkill.thing(in: text) == nil ? "where is my \(text)" : text)
     }
 
     private func deliver(_ frame: Frame) {
         framesDelivered += 1
-        skill.onFrame(frame, self)
+        finder.onFrame(frame, self)
+        recorder.onFrame(frame, self)
     }
 
     private func log(_ kind: LogLine.Kind, _ text: String) {

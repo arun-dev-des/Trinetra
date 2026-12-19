@@ -28,7 +28,7 @@ enum Commands {
             return true
         }
         if has("online", "offline", "internet") {
-            g.say(g.online ? "Yes, you're online." : "You're offline. Everything still works.")
+            g.say(g.online ? "Yes, you're online." : "You're offline. I still work, using only this phone.")
             return true
         }
         if has("what can you do", "help") {

@@ -8,7 +8,7 @@ import Foundation
 /// or disappeared, both stay: the old one may hold the last sighting of something.
 actor SightMemory {
     struct View { let id: Int; let vectors: [Float]; var time: Date { Date(timeIntervalSince1970: Double(id) / 1000) } }
-    struct Match { let id: Int; let time: Date; let score: Float; let region: CGRect }
+    struct Match { let id: Int; let time: Date; let score: Float; let region: CGRect; let looksLikeCard: Bool }
     enum Outcome { case new, replaced }
 
     static let keepDays = 7.0
@@ -20,6 +20,7 @@ actor SightMemory {
     private let clip: Clip
     private var views: [View] = []
     private var generic: [Float] = []
+    private var cards: [[Float]] = [], ordinary: [[Float]] = []
     private let context = CIContext()
 
     init(clip: Clip, folder: URL, sameView: Float = 0.80) throws {
@@ -72,18 +73,31 @@ actor SightMemory {
                 .map { $0 / 5 }
         }
         var query = Self.sum(try ["a photo of \(thing)", "a photo of \(thing) lying around in a room", "a close-up photo of \(thing)"].map { try clip.embed(text: $0) })
+        if cards.isEmpty {
+            ordinary = try PrivacyGuard.ordinary.map { try clip.embed(text: $0) }
+            cards = try PrivacyGuard.cards.map { try clip.embed(text: $0) }
+        }
         let length = Clip.dot(query, query).squareRoot()
         query = zip(query, generic).map { $0 / length - $1 }  // how much more than "just a room"
 
-        return views.map { view in
+        let ranked = views.map { view in
             let scores = view.vectors.withUnsafeBufferPointer { v in
                 Clip.regions.indices.map { Clip.dot(v.baseAddress! + $0 * Clip.size, query) }
             }
             let best = scores.indices.max { scores[$0] < scores[$1] }!
-            return Match(id: view.id, time: view.time, score: scores[best], region: Clip.regions[best])
+            return (view: view, score: scores[best], region: Clip.regions[best])
         }
         .sorted { $0.score > $1.score }
-        .prefix(limit).map { $0 }
+        .prefix(limit)
+        return ranked.map { view, score, region in
+            let likeCard = view.vectors.withUnsafeBufferPointer { v in
+                Clip.regions.indices.map { tile in
+                    let best = { (words: [[Float]]) in words.map { Clip.dot(v.baseAddress! + tile * Clip.size, $0) }.max()! }
+                    return best(cards) - best(ordinary)
+                }.max()!
+            }
+            return Match(id: view.id, time: view.time, score: score, region: region, looksLikeCard: likeCard >= PrivacyGuard.cardLimit)
+        }
     }
 
     func forgetEverything() { remove(views.map(\.id)) }

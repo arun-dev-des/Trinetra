@@ -6,7 +6,7 @@ struct BSimulatorApp: App {
 
     var body: some Scene {
         WindowGroup {
-            DebugView()
+            RootView()
                 .environmentObject(glasses)
                 .task { await glasses.start() }
         }

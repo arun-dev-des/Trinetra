@@ -29,6 +29,9 @@ final class Ears {
     /// True when recognition runs on the phone, so it works without internet.
     var onDevice: Bool { recognizer?.supportsOnDeviceRecognition == true }
 
+    /// Phrases the recognizer should expect.
+    var hints: [String] = []
+
     /// Seconds of silence that end an utterance.
     var pause: TimeInterval = 1.2
 
@@ -104,6 +107,7 @@ final class Ears {
         let request = SFSpeechAudioBufferRecognitionRequest()
         request.shouldReportPartialResults = true
         request.addsPunctuation = true
+        request.contextualStrings = hints
         if recognizer?.supportsOnDeviceRecognition == true { request.requiresOnDeviceRecognition = true }
         box.request = request
 
