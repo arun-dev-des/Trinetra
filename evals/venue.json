@@ -1,0 +1,878 @@
+{
+ "source": "23 things asked for on the phone at the venue, 19 Dec 2026, 11 AM to 3:28 PM. The photos and percentages are the ones in the phone's log. Photos from before 11 AM were taken out of the lists, and things it answered with those photos are left out. Asked more than once: the worst answer is kept. Labels: by eye.",
+ "cases": [
+  {
+   "thing": "helmet",
+   "ever_seen": true,
+   "asked": "1:11 PM",
+   "photos": [
+    {
+     "photo": "130453_706",
+     "time": "1:04 PM",
+     "label": "there",
+     "moondream": 0.95,
+     "seconds": 3.8
+    },
+    {
+     "photo": "125141_904",
+     "time": "12:51 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    },
+    {
+     "photo": "130337_734",
+     "time": "1:03 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    },
+    {
+     "photo": "130335_568",
+     "time": "1:03 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    },
+    {
+     "photo": "125158_131",
+     "time": "12:51 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    },
+    {
+     "photo": "130452_369",
+     "time": "1:04 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    }
+   ]
+  },
+  {
+   "thing": "coca cola",
+   "ever_seen": true,
+   "asked": "1:13 PM",
+   "photos": [
+    {
+     "photo": "131314_757",
+     "time": "1:13 PM",
+     "label": "there",
+     "moondream": 0.96,
+     "seconds": 3.7
+    },
+    {
+     "photo": "130305_403",
+     "time": "1:03 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    },
+    {
+     "photo": "130257_400",
+     "time": "1:02 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    },
+    {
+     "photo": "130633_124",
+     "time": "1:06 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    }
+   ]
+  },
+  {
+   "thing": "vision hack",
+   "ever_seen": true,
+   "asked": "1:14 PM",
+   "photos": [
+    {
+     "photo": "131425_865",
+     "time": "1:14 PM",
+     "label": "there",
+     "moondream": 0.97,
+     "seconds": 6.8
+    },
+    {
+     "photo": "131348_199",
+     "time": "1:13 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    },
+    {
+     "photo": "125158_131",
+     "time": "12:51 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    },
+    {
+     "photo": "131331_127",
+     "time": "1:13 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    }
+   ]
+  },
+  {
+   "thing": "shoe",
+   "ever_seen": true,
+   "asked": "1:16 PM",
+   "photos": [
+    {
+     "photo": "131614_657",
+     "time": "1:16 PM",
+     "label": "there",
+     "moondream": 0.99,
+     "seconds": 3.5
+    },
+    {
+     "photo": "123002_370",
+     "time": "12:30 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    },
+    {
+     "photo": "123001_837",
+     "time": "12:30 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    },
+    {
+     "photo": "131613_592",
+     "time": "1:16 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    },
+    {
+     "photo": "123041_575",
+     "time": "12:30 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    },
+    {
+     "photo": "123047_173",
+     "time": "12:30 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    }
+   ]
+  },
+  {
+   "thing": "bisleri",
+   "ever_seen": true,
+   "asked": "1:19 PM",
+   "photos": [
+    {
+     "photo": "131935_755",
+     "time": "1:19 PM",
+     "label": "there",
+     "moondream": 0.97,
+     "seconds": 3.7
+    }
+   ]
+  },
+  {
+   "thing": "plant",
+   "ever_seen": true,
+   "asked": "1:21 PM",
+   "photos": [
+    {
+     "photo": "130453_706",
+     "time": "1:04 PM",
+     "label": "there",
+     "moondream": 0.99,
+     "seconds": 3.4
+    },
+    {
+     "photo": "130335_568",
+     "time": "1:03 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    },
+    {
+     "photo": "130452_369",
+     "time": "1:04 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    },
+    {
+     "photo": "130843_988",
+     "time": "1:08 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    },
+    {
+     "photo": "114408_809",
+     "time": "11:44 AM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    }
+   ]
+  },
+  {
+   "thing": "santa",
+   "ever_seen": true,
+   "asked": "1:30 PM",
+   "photos": [
+    {
+     "photo": "133003_088",
+     "time": "1:30 PM",
+     "label": "there",
+     "moondream": 0.99,
+     "seconds": 3.0
+    },
+    {
+     "photo": "133003_620",
+     "time": "1:30 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    },
+    {
+     "photo": "122941_734",
+     "time": "12:29 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    }
+   ]
+  },
+  {
+   "thing": "bottle",
+   "ever_seen": true,
+   "asked": "1:31 PM",
+   "photos": [
+    {
+     "photo": "133007_087",
+     "time": "1:30 PM",
+     "label": "there",
+     "moondream": 0.95,
+     "seconds": 3.1
+    },
+    {
+     "photo": "131935_755",
+     "time": "1:19 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    },
+    {
+     "photo": "131310_756",
+     "time": "1:13 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    },
+    {
+     "photo": "133007_885",
+     "time": "1:30 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    }
+   ]
+  },
+  {
+   "thing": "tekion",
+   "ever_seen": true,
+   "asked": "1:31 PM",
+   "photos": [
+    {
+     "photo": "131608_525",
+     "time": "1:16 PM",
+     "label": "not there",
+     "moondream": 0.56,
+     "seconds": 3.3
+    },
+    {
+     "photo": "133007_087",
+     "time": "1:30 PM",
+     "label": "unclear",
+     "moondream": 0.7,
+     "seconds": 3.4
+    },
+    {
+     "photo": "122941_734",
+     "time": "12:29 PM",
+     "label": "not there",
+     "moondream": 0.43,
+     "seconds": 3.5
+    }
+   ],
+   "note": "It said “not seen”. The bag on the table at 1:30 PM looks like the Tekion one, so we count this as wrong."
+  },
+  {
+   "thing": "reframe",
+   "ever_seen": true,
+   "asked": "1:31 PM",
+   "photos": [
+    {
+     "photo": "122915_294",
+     "time": "12:29 PM",
+     "label": "not there",
+     "moondream": 0.73,
+     "seconds": 3.1
+    },
+    {
+     "photo": "133006_022",
+     "time": "1:30 PM",
+     "label": "there",
+     "moondream": 0.81,
+     "seconds": 3.4
+    },
+    {
+     "photo": "133011_089",
+     "time": "1:30 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    }
+   ]
+  },
+  {
+   "thing": "biscuit",
+   "ever_seen": true,
+   "asked": "1:44 PM",
+   "photos": [
+    {
+     "photo": "134426_878",
+     "time": "1:44 PM",
+     "label": "there",
+     "moondream": 0.81,
+     "seconds": 3.1
+    },
+    {
+     "photo": "130452_369",
+     "time": "1:04 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    },
+    {
+     "photo": "134425_010",
+     "time": "1:44 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    },
+    {
+     "photo": "130843_988",
+     "time": "1:08 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    },
+    {
+     "photo": "134423_142",
+     "time": "1:44 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    }
+   ]
+  },
+  {
+   "thing": "christmas tree",
+   "ever_seen": true,
+   "asked": "2:21 PM",
+   "photos": [
+    {
+     "photo": "134417_276",
+     "time": "1:44 PM",
+     "label": "there",
+     "moondream": 0.63,
+     "seconds": 3.0
+    },
+    {
+     "photo": "134415_677",
+     "time": "1:44 PM",
+     "label": "there",
+     "moondream": 0.63,
+     "seconds": 3.0
+    },
+    {
+     "photo": "134416_476",
+     "time": "1:44 PM",
+     "label": "there",
+     "moondream": 0.65,
+     "seconds": 3.1
+    },
+    {
+     "photo": "142056_704",
+     "time": "2:20 PM",
+     "label": "there",
+     "moondream": 0.61,
+     "seconds": 3.2
+    },
+    {
+     "photo": "134414_340",
+     "time": "1:44 PM",
+     "label": "there",
+     "moondream": 0.64,
+     "seconds": 3.2
+    },
+    {
+     "photo": "134418_339",
+     "time": "1:44 PM",
+     "label": "there",
+     "moondream": 0.71,
+     "seconds": 3.3
+    }
+   ],
+   "fixed": {
+    "photo": "134417_276",
+    "at": "3:26 PM",
+    "how": "At 2:21 PM we said “I forgot where was the Christmas tree?” and it searched for the whole sentence. Fixed, and right at 3:26 PM."
+   }
+  },
+  {
+   "thing": "fire extinguisher",
+   "ever_seen": true,
+   "asked": "1:45 PM",
+   "photos": [
+    {
+     "photo": "134410_867",
+     "time": "1:44 PM",
+     "label": "there",
+     "moondream": 1.0,
+     "seconds": 3.1
+    },
+    {
+     "photo": "134409_267",
+     "time": "1:44 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    },
+    {
+     "photo": "134409_533",
+     "time": "1:44 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    },
+    {
+     "photo": "130633_124",
+     "time": "1:06 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    },
+    {
+     "photo": "123035_174",
+     "time": "12:30 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    }
+   ]
+  },
+  {
+   "thing": "trash",
+   "ever_seen": true,
+   "asked": "1:45 PM",
+   "photos": [
+    {
+     "photo": "134409_267",
+     "time": "1:44 PM",
+     "label": "there",
+     "moondream": 0.96,
+     "seconds": 3.0
+    },
+    {
+     "photo": "134409_533",
+     "time": "1:44 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    },
+    {
+     "photo": "134425_010",
+     "time": "1:44 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    }
+   ]
+  },
+  {
+   "thing": "chips",
+   "ever_seen": true,
+   "asked": "1:54 PM",
+   "photos": [
+    {
+     "photo": "134426_878",
+     "time": "1:44 PM",
+     "label": "there",
+     "moondream": 0.88,
+     "seconds": 4.9
+    },
+    {
+     "photo": "134423_142",
+     "time": "1:44 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    },
+    {
+     "photo": "134423_942",
+     "time": "1:44 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    },
+    {
+     "photo": "134425_010",
+     "time": "1:44 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    },
+    {
+     "photo": "134425_543",
+     "time": "1:44 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    },
+    {
+     "photo": "134422_075",
+     "time": "1:44 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    }
+   ]
+  },
+  {
+   "thing": "car",
+   "ever_seen": false,
+   "asked": "1:56 PM",
+   "photos": [
+    {
+     "photo": "130337_734",
+     "time": "1:03 PM",
+     "label": "not there",
+     "moondream": 0.06,
+     "seconds": 3.2
+    },
+    {
+     "photo": "130453_706",
+     "time": "1:04 PM",
+     "label": "not there",
+     "moondream": 0.15,
+     "seconds": 3.4
+    },
+    {
+     "photo": "122841_728",
+     "time": "12:28 PM",
+     "label": "not there",
+     "moondream": 0.02,
+     "seconds": 3.9
+    },
+    {
+     "photo": "131741_059",
+     "time": "1:17 PM",
+     "label": "not there",
+     "moondream": 0.2,
+     "seconds": 3.8
+    },
+    {
+     "photo": "130452_369",
+     "time": "1:04 PM",
+     "label": "not there",
+     "moondream": 0.05,
+     "seconds": 3.9
+    },
+    {
+     "photo": "122840_664",
+     "time": "12:28 PM",
+     "label": "not there",
+     "moondream": 0.02,
+     "seconds": 3.9
+    }
+   ]
+  },
+  {
+   "thing": "drinking water",
+   "ever_seen": true,
+   "asked": "2:22 PM",
+   "photos": [
+    {
+     "photo": "140749_003",
+     "time": "2:07 PM",
+     "label": "there",
+     "moondream": 0.93,
+     "seconds": 3.0
+    },
+    {
+     "photo": "131935_755",
+     "time": "1:19 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    },
+    {
+     "photo": "131310_756",
+     "time": "1:13 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    },
+    {
+     "photo": "133007_087",
+     "time": "1:30 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    },
+    {
+     "photo": "142022_297",
+     "time": "2:20 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    },
+    {
+     "photo": "133007_885",
+     "time": "1:30 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    }
+   ]
+  },
+  {
+   "thing": "camera",
+   "ever_seen": true,
+   "asked": "2:22 PM",
+   "photos": [
+    {
+     "photo": "140750_604",
+     "time": "2:07 PM",
+     "label": "not there",
+     "moondream": 0.12,
+     "seconds": 3.0
+    },
+    {
+     "photo": "131725_322",
+     "time": "1:17 PM",
+     "label": "not there",
+     "moondream": 0.16,
+     "seconds": 2.9
+    },
+    {
+     "photo": "142013_499",
+     "time": "2:20 PM",
+     "label": "there",
+     "moondream": 0.99,
+     "seconds": 3.1
+    },
+    {
+     "photo": "142012_966",
+     "time": "2:20 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    }
+   ]
+  },
+  {
+   "thing": "music system",
+   "ever_seen": true,
+   "asked": "2:23 PM",
+   "photos": [
+    {
+     "photo": "142027_374",
+     "time": "2:20 PM",
+     "label": "there",
+     "moondream": 0.98,
+     "seconds": 3.0
+    },
+    {
+     "photo": "114228_052",
+     "time": "11:42 AM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    },
+    {
+     "photo": "132725_816",
+     "time": "1:27 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    },
+    {
+     "photo": "130841_586",
+     "time": "1:08 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    },
+    {
+     "photo": "131433_595",
+     "time": "1:14 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    },
+    {
+     "photo": "130507_008",
+     "time": "1:05 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    }
+   ]
+  },
+  {
+   "thing": "defy expectations",
+   "ever_seen": true,
+   "asked": "2:23 PM",
+   "photos": [
+    {
+     "photo": "142040_436",
+     "time": "2:20 PM",
+     "label": "there",
+     "moondream": 0.9,
+     "seconds": 3.0
+    },
+    {
+     "photo": "142038_568",
+     "time": "2:20 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    },
+    {
+     "photo": "142041_235",
+     "time": "2:20 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    },
+    {
+     "photo": "132725_816",
+     "time": "1:27 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    }
+   ]
+  },
+  {
+   "thing": "mic system",
+   "ever_seen": true,
+   "asked": "2:29 PM",
+   "photos": [
+    {
+     "photo": "142029_504",
+     "time": "2:20 PM",
+     "label": "unclear",
+     "moondream": 0.99,
+     "seconds": 3.1
+    },
+    {
+     "photo": "142027_374",
+     "time": "2:20 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    },
+    {
+     "photo": "142030_563",
+     "time": "2:20 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    },
+    {
+     "photo": "142028_432",
+     "time": "2:20 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    },
+    {
+     "photo": "142021_231",
+     "time": "2:20 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    }
+   ],
+   "note": "This is a speaker on a stand. We can’t see a mic, so we count it as wrong."
+  },
+  {
+   "thing": "sunscreen",
+   "ever_seen": true,
+   "asked": "2:38 PM",
+   "photos": [
+    {
+     "photo": "143834_728",
+     "time": "2:38 PM",
+     "label": "there",
+     "moondream": 0.15,
+     "seconds": 3.1
+    }
+   ],
+   "fixed": {
+    "photo": "143834_728",
+    "at": "3:26 PM",
+    "how": "It said “not seen” four times. Now, when it isn’t sure about a tagged thing, it shows the photo and says “This might be it”."
+   }
+  },
+  {
+   "thing": "tablet",
+   "ever_seen": true,
+   "asked": "3:27 PM",
+   "photos": [
+    {
+     "photo": "143827_797",
+     "time": "2:38 PM",
+     "label": "not there",
+     "moondream": 0.95,
+     "seconds": 3.2
+    },
+    {
+     "photo": "131941_087",
+     "time": "1:19 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    },
+    {
+     "photo": "143825_125",
+     "time": "2:38 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    },
+    {
+     "photo": "143834_728",
+     "time": "2:38 PM",
+     "label": null,
+     "moondream": null,
+     "seconds": null
+    }
+   ]
+  }
+ ]
+}
