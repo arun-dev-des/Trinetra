@@ -1,0 +1,182 @@
+import AVFoundation
+import Network
+import SwiftUI
+
+/// The simulated B glasses. Owns the hardware stand-ins and routes their
+/// events to the active skill:
+///   camera  -> phone back camera          (Camera.swift)
+///   3 mics  -> active audio input route   (Ears.swift)
+///   speakers-> active audio output route  (Voice.swift)
+///   taps    -> headset remote buttons     (Taps.swift)
+@MainActor
+final class Glasses: ObservableObject {
+    struct LogLine: Identifiable {
+        enum Kind { case tap, heard, said, info, error }
+        let id = UUID()
+        let time = Date()
+        let kind: Kind
+        let text: String
+    }
+
+    let camera = Camera()
+    private let ears = Ears()
+    private let voice = Voice()
+    private let taps = Taps()
+
+    let skill: any Skill = FindThingsSkill()
+    @Published private(set) var entries: [LogLine] = []
+    @Published private(set) var heard = ""
+    @Published private(set) var route = ""
+    @Published private(set) var speaking = false
+    @Published private(set) var framesDelivered = 0
+    @Published private(set) var online = true
+    /// A picture a skill put on the debug screen (the glasses have no display).
+    @Published private(set) var shownImage: UIImage?
+    @Published private(set) var shownCaption = ""
+    /// The last thing said to the wearer, for "repeat that".
+    private(set) var lastSaid = ""
+    /// Speech recognition runs on the phone (works offline) when true.
+    var speechOnDevice: Bool { ears.onDevice }
+    private let network = NWPathMonitor()
+    @Published var micOn = true {
+        didSet { micOn ? ears.start() : ears.stop() }
+    }
+
+    private var started = false
+
+    // MARK: - Skill API
+
+    /// Speak to the wearer. Interrupts whatever is being said.
+    func say(_ text: String) {
+        log(.said, text)
+        lastSaid = text
+        voice.say(text)
+    }
+
+    /// The newest camera frame (about 30 per second arrive; this is the last one).
+    var latestFrame: Frame? { camera.latest }
+
+    /// A full-resolution still from the camera. Nil when the camera is unavailable.
+    func photo() async -> UIImage? {
+        await camera.capturePhoto() ?? camera.latest?.image
+    }
+
+    func log(_ text: String) { log(.info, text) }
+
+    /// Show a picture on the debug screen; nil clears it.
+    func show(_ image: UIImage?, caption: String = "") {
+        shownImage = image
+        shownCaption = image == nil ? "" : caption
+    }
+
+    // MARK: - Lifecycle
+
+    func start() async {
+        guard !started else { return }
+        started = true
+        UIApplication.shared.isIdleTimerDisabled = true
+
+        await Permissions.request { [weak self] in self?.log(.error, $0) }
+        AudioRoute.configure()
+        route = AudioRoute.summary
+        NotificationCenter.default.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.route = AudioRoute.summary
+                self.log(.info, "Audio route: \(self.route)")
+            }
+        }
+
+        network.pathUpdateHandler = { [weak self] path in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                let online = path.status == .satisfied
+                if online != self.online { self.log(.info, online ? "Back online." : "Offline. Everything still works.") }
+                self.online = online
+            }
+        }
+        network.start(queue: .main)
+
+        camera.onFrame = { [weak self] frame in self?.deliver(frame) }
+        camera.start { [weak self] error in self?.log(.error, error) }
+        camera.fps = skill.framesPerSecond
+
+        voice.onSpeakingChanged = { [weak self] speaking in
+            self?.speaking = speaking
+            self?.ears.muted = speaking  // don't transcribe our own voice
+        }
+        ears.onPartial = { [weak self] text in self?.heard = text }
+        ears.onFinal = { [weak self] text in self?.hear(text) }
+        ears.onError = { [weak self] error in self?.log(.error, error) }
+        if micOn { ears.start() }
+
+        taps.onTap = { [weak self] tap in self?.tap(tap, source: "headset") }
+        taps.start()
+
+        log(.info, "Glasses on. Route: \(route). Speech recognition: \(ears.onDevice ? "on-device" : "needs internet").")
+        skill.onStart(self)
+    }
+
+    // MARK: - Event routing (also used by the debug buttons)
+
+    func tap(_ tap: Tap, source: String = "screen") {
+        log(.tap, "\(tap.rawValue) (\(source))")
+        skill.onTap(tap, self)
+    }
+
+    func hear(_ text: String) {
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        heard = ""
+        guard !text.isEmpty else { return }
+        log(.heard, text)
+        if Commands.handle(text, self) { return }
+        skill.onSpeech(text, self)
+    }
+
+    private func deliver(_ frame: Frame) {
+        framesDelivered += 1
+        skill.onFrame(frame, self)
+    }
+
+    private func log(_ kind: LogLine.Kind, _ text: String) {
+        entries.insert(LogLine(kind: kind, text: text), at: 0)
+        if entries.count > 200 { entries.removeLast() }
+        let line = "[B] \(Date().formatted(date: .omitted, time: .standard)) \(kind): \(text)"
+        print(line)  // shows in Xcode's console / devicectl --console
+        LogFile.append(line)
+    }
+}
+
+enum Permissions {
+    @MainActor
+    static func request(onProblem: (String) -> Void) async {
+        if !(await AVCaptureDevice.requestAccess(for: .video)) {
+            onProblem("Camera access is off. Settings > Privacy > Camera > B Simulator.")
+        }
+        if !(await AVAudioApplication.requestRecordPermission()) {
+            onProblem("Microphone access is off. Settings > Privacy > Microphone > B Simulator.")
+        }
+        if !(await Ears.requestAuthorization()) {
+            onProblem("Speech recognition is off. Settings > Privacy > Speech Recognition > B Simulator.")
+        }
+    }
+}
+
+/// Documents/b-log.txt on the phone: the log survives unplugging and Airplane Mode.
+/// Copy it to a Mac with: xcrun devicectl device copy from --device <id>
+///   --domain-type appDataContainer --domain-identifier com.arunkumar.bsimulator
+///   --source Documents/b-log.txt --destination b-log.txt
+enum LogFile {
+    static let url = URL.documentsDirectory.appending(path: "b-log.txt")
+
+    static func append(_ line: String) {
+        let data = Data((line + "\n").utf8)
+        if let handle = try? FileHandle(forWritingTo: url) {
+            handle.seekToEndOfFile()
+            handle.write(data)
+            try? handle.close()
+        } else {
+            try? data.write(to: url)
+        }
+    }
+}

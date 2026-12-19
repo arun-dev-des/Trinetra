@@ -1,8 +1,11 @@
 # Trinetra
 
-A third eye that remembers where you keep things. This repository holds the live pitch: one page where "Where’s my" stays and the object changes, followed by four slides on how common forgetting is.
+A third eye that remembers where you keep things.
 
-## Run it
+- **The app:** [`ios/`](ios/README.md), an iPhone app that answers "where are my keys?" from what its camera has seen, offline.
+- **The pitch:** the rest of this repository, one page where "Where’s my" stays and the object changes, followed by four slides on how common forgetting is.
+
+## Run the pitch
 
 Needs Node 20.9 or newer, and a current Chrome or Safari (WebGL 2).
 
