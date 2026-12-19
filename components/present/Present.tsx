@@ -1,6 +1,7 @@
 "use client";
 // One live page: "Where's my" stays, the word and the picture change. The eye closes on one memory and opens on the next.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { DataSlides, SLIDES } from "./Data.tsx";
 import { createEye, type Eye } from "./eye.ts";
 
@@ -10,11 +11,13 @@ const GLYPHS = "abcdefghijklmnopqrstuvwxyz";
 
 export function Present() {
   const canvas = useRef<HTMLCanvasElement>(null), word = useRef<HTMLSpanElement>(null), log = useRef<HTMLParagraphElement>(null);
+  const router = useRouter();
   const eye = useRef<Eye | null>(null), data = useRef<Data | null>(null);
   const st = useRef({ i: 0, playing: true, held: 0, redo: 13, change: 0, from: "", dragging: false, real: false, open: false, slide: -1 });
-  const [slide, setSlide] = useState(-1); // -1: the eye; 0 to 3: the data slides
+  const [slide, setSlide] = useState(-1); // -1: the eye; then SLIDES
   const [lead, setLead] = useState("Where’s my"), [note, setNote] = useState<string | null>(null), [drag, setDrag] = useState<string | null>(null);
   const [idle, setIdle] = useState(false), [problem, setProblem] = useState<string | null>(null);
+  const [walk, setWalk] = useState({ step: 0, car: false }), at = useRef(walk); // inside a slide with steps
   const noteTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const say = useCallback((t: string, ms = 2600) => { setNote(t); clearTimeout(noteTimer.current); noteTimer.current = setTimeout(() => setNote(null), ms); }, []);
@@ -36,11 +39,16 @@ export function Present() {
     eye.current?.go(next, to === undefined && !was ? step : 0);
   }, []);
 
+  const set = useCallback((w: { step?: number; car?: boolean }) => setWalk(at.current = { ...at.current, ...w }), []);
   const turn = useCallback((step: number) => {
-    const s = st.current; if (!data.current) return; const next = Math.min(Math.max(s.slide + step, -1), SLIDES.length - 1); if (next === s.slide) return;
-    s.slide = next; s.real = s.open = false; s.held = 0; s.from = data.current.items[s.i].word; s.change = performance.now(); setSlide(next);
-    eye.current?.go(s.i, 0, next < 0 ? "" : `n${next}`);
-  }, []);
+    const s = st.current; if (!data.current) return; const steps = SLIDES[s.slide]?.steps ?? 0, to = at.current.step + step;
+    if (steps && Math.abs(step) === 1 && to >= 0 && to < steps) return set({ step: to });
+    const next = Math.min(Math.max(s.slide + step, -1), SLIDES.length - 1); if (next === s.slide) return;
+    s.slide = next; s.real = s.open = false; s.held = 0; const pic = data.current.items.findIndex((it) => it.word === SLIDES[next]?.picture); if (pic >= 0) s.i = pic;
+    s.from = data.current.items[s.i].word; s.change = performance.now(); setSlide(next); set({ step: step === -1 ? (SLIDES[next]?.steps ?? 1) - 1 : 0, car: false });
+    history.replaceState(history.state, "", next < 0 ? location.pathname : `#${next + 1}`);
+    eye.current?.go(s.i, 0, next < 0 ? "" : `n${next + 3}`);
+  }, [set]);
 
   // A: the same question, answered by the photo the camera really took. Waits there until you move on.
   const answer = useCallback(() => {
@@ -57,14 +65,14 @@ export function Present() {
       try {
         const r = await fetch("/api/present", { cache: "no-store" }), d = await r.json(); if (!on) return;
         if (!r.ok) return setProblem(d.message);
-        const key = JSON.stringify(d); if (key !== known) { known = key; apply(d); }
+        const key = JSON.stringify(d); if (key !== known) { const first = !known; known = key; apply(d); const n = Number(location.hash.slice(1)); if (first && n > 0) turn(n - 1 - st.current.slide); } // #5 opens slide 5
       } catch { /* the server is restarting; keep showing what we have */ }
     };
     load(); const poll = setInterval(load, 2500); // pictures added to the folder show up by themselves
 
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
-      const dt = Math.min(now - last, 100) / 1000, d = data.current, s = st.current; last = now; if (!d?.items.length) return;
+      const dt = Math.min(now - last, 100) / 1000, d = data.current, s = st.current; last = now; if (!d?.items.length || !word.current) return;
       const total = Math.max(d.seconds, 2); if (s.playing && s.slide < 0 && !s.real && !s.open && !s.dragging && !document.hidden) s.held += dt;
       if (s.held >= total) go(1);
       const grown = calm ? 1 : Math.min(Math.max((now - s.change) / 1000 - .9, 0) / 1.3, 1);
@@ -87,22 +95,30 @@ export function Present() {
     const wake = () => { setIdle(false); clearTimeout(quiet); quiet = setTimeout(() => setIdle(true), 2200); }; wake();
     const move = (e: PointerEvent) => { wake(); eye.current?.look((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1); };
     const key = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.metaKey || e.ctrlKey || e.altKey || ((e.key === "Enter" || e.key === " ") && (e.target as HTMLElement).closest?.("a, button"))) return;
       if (["ArrowRight", "PageDown", "Enter"].includes(e.key)) turn(1);
       else if (["ArrowLeft", "PageUp"].includes(e.key)) turn(-1);
       else if (e.key === "Home" || e.key === "0") turn(-9);
       else if (["ArrowUp", "ArrowDown"].includes(e.key)) { if (st.current.slide < 0) go(e.key === "ArrowDown" ? 1 : -1); }
       else if (e.key === " ") { st.current.playing = !st.current.playing; say(st.current.playing ? "Playing" : "Paused", 900); }
       else if (e.key.toLowerCase() === "a") answer();
+      else if (e.key.toLowerCase() === "e") { const to = SLIDES[st.current.slide]?.evidence; if (to) router.push(to); }
+      else if (e.key.toLowerCase() === "c") { if (SLIDES[st.current.slide]?.steps) set({ car: !at.current.car }); }
       else if (e.key.toLowerCase() === "f") { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }
       else if (/^[1-9]$/.test(e.key)) { if (st.current.slide < 0) go(0, Number(e.key) - 1); }
       else return; e.preventDefault();
     };
-    addEventListener("pointermove", move); addEventListener("keydown", key);
-    const hint = setTimeout(() => say("← →: slides    ↑ ↓: change object    Space: pause    A: real photo    F: full screen", 5000), 700);
+    // scrolling down on a slide with evidence opens its page, like the button
+    let pull = 0, wheeled = 0, left = false; SLIDES.forEach((s) => s.evidence && router.prefetch(s.evidence));
+    const wheel = (e: WheelEvent) => {
+      const to = SLIDES[st.current.slide]?.evidence, now = performance.now(); if (!to || left || e.ctrlKey) return;
+      pull = now - wheeled > 250 || e.deltaY < 0 ? Math.max(e.deltaY, 0) : pull + e.deltaY; wheeled = now; if (pull >= 60) { left = true; router.push(to); }
+    };
+    addEventListener("pointermove", move); addEventListener("keydown", key); addEventListener("wheel", wheel, { passive: true });
+    const hint = setTimeout(() => st.current.slide < 0 && say("← →: slides    ↑ ↓: change object    Space: pause    A: real photo    F: full screen", 5000), 700);
     (window as unknown as { present: unknown }).present = { go, freeze: (i: number, t: number) => { st.current.playing = false; eye.current?.freeze(i, t); } };
-    return () => { on = false; cancelAnimationFrame(raf); clearInterval(poll); clearTimeout(quiet); clearTimeout(hint); removeEventListener("pointermove", move); removeEventListener("keydown", key); eye.current?.destroy(); eye.current = null; };
-  }, [apply, go, turn, say, answer]);
+    return () => { on = false; cancelAnimationFrame(raf); clearInterval(poll); clearTimeout(quiet); clearTimeout(hint); removeEventListener("pointermove", move); removeEventListener("keydown", key); removeEventListener("wheel", wheel); eye.current?.destroy(); eye.current = null; };
+  }, [apply, go, turn, set, say, answer, router]);
 
   const over = (e: React.DragEvent) => { if (!e.dataTransfer.types.includes("Files")) return; e.preventDefault(); e.dataTransfer.dropEffect = "copy"; const d = data.current; if (!st.current.dragging && d && st.current.slide < 0) { st.current.dragging = true; setDrag(d.items[st.current.i].word); } };
   const out = () => { st.current.dragging = false; setDrag(null); };
@@ -115,9 +131,9 @@ export function Present() {
 
   return (
     <main className={`present${idle ? " idle" : ""}`} onDragOver={over} onDragLeave={(e) => { if (!e.relatedTarget) out(); }} onDrop={drop} onClick={() => turn(1)}>
-      <canvas ref={canvas} data-quiet={slide === 3 ? "" : undefined} aria-hidden />
+      <canvas ref={canvas} data-quiet={SLIDES[slide]?.chart ? "" : undefined} aria-hidden />
       <div className="stage">
-        <DataSlides at={slide} />
+        <DataSlides at={slide} walk={{ ...walk, set }} />
         <h1 data-off={slide >= 0 ? "" : undefined}><span>{lead}</span><span className="word" ref={word}>&nbsp;</span></h1>
         <p className="log" data-off={slide >= 0 ? "" : undefined} ref={log} style={{ whiteSpace: "pre-line" }} aria-hidden />
       </div>

@@ -14,3 +14,25 @@
 Cross-check: a published projection has 16.9M Indians with dementia in 2036; this method gives 16.6M.
 
 Not used: "2.5 days a year looking for lost things" (sponsored by a tracker company, could not be confirmed at the source).
+
+## The result slides
+- **74% to 87%:** `python3 evals/score.py`. 17 and 20 of 23 things asked for at the venue on 19 Dec 2026, 11 AM to 3:28 PM. The check alone got 18; two failures were fixed the same day and asked again. Marked by eye.
+- **76 questions:** `python3 evals/trace.py <phone log> --json`. Median 3.8 s, slowest 27.7 s, no online calls.
+- **Evidence page:** works out its numbers from `evals/venue.json` with the same rules as `score.py`. The earlier home test (`evals/practice.json`, 71% to 92%) set the 80% limit; only its numbers are shown.
+
+## The cost slide
+- **Sizes:** MobileCLIP2-S0 22 MB for photos and 61 MB for words (`ios/BSimulator/Models`). Moondream 2: 877 MB for text and 868 MB for vision, on the phone.
+- **Times:** medians from the phone log, 19 Dec 2026. Search 104 ms (80 searches), Moondream 3.4 s a photo (129 photos), whole answer 3.8 s (76 questions since 11 AM). While recording, MobileCLIP takes about 0.13 s a photo.
+- **Online check (not on the slide):** $0.009 to $0.021 and 2.4 to 7.1 s, from 7 calls made on a Mac. $4 in and $20 out per million tokens. 300 questions a month is $2.70 to $6.30. Never run on the phone.
+- **Licences:** Moondream 2 is Apache 2.0. MobileCLIP2-S0 is Apple's research-only licence (`apple-amlr`), so it can't go in a product as it is.
+
+## The models we tried
+- Tested on a Mac on 18 Dec 2026, on photos from our own recording: 11 with the keys, 7 with the ID card, and 12 with neither, picked because they fooled earlier models.
+- **YOLO-World v2 small**, with our own word list: keys 0 of 11, card 0 of 7. Reported keys in 18 of 87 photos, mostly a watch.
+- **Mirage:** 2 and 3. Called the keys a cable, a wrench and a screwdriver.
+- **Qwen2.5-VL 3B, yes or no:** 11 and 2. Said keys for the keyboard in 2 of the 12 photos with neither.
+- **Moondream 2 with a second look at each find:** 11 and 6. Keys in 1 of the 12, which may be real. Without the second look: 11 and 7, but false keys in 6 and false cards in 8 of the 12.
+
+## The "What happens when I ask" slide
+- Two real questions from the phone log, 19 Dec 2026. **Helmet**, 1:11 PM: search 128 ms, Moondream 95% on the first photo in 3.8 s. **Car**, 1:56 PM: search 149 ms, then 6, 15, 2, 20, 5 and 2%, 22.1 s in all. No car was ever filmed.
+- Photos and match scores are the ones the app used. The bars are drawn, not real values. MobileCLIP makes 19 lists of 512 numbers for each photo: the middle, and 18 zoomed-in parts.

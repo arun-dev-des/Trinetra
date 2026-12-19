@@ -3,7 +3,7 @@
 A third eye that remembers where you keep things.
 
 - **The app:** [`ios/`](ios/README.md), an iPhone app that answers "where are my keys?" from what its camera has seen, offline.
-- **The pitch:** the rest of this repository, one page where "Where’s my" stays and the object changes, followed by four slides on how common forgetting is.
+- **The pitch:** the rest of this repository, one page where "Where’s my" stays and the object changes, followed by two slides on how common forgetting is, one on what we are building, one on the models we tried, one that walks through a real question (→ for each step, C to switch question), one on how well the app does, and one on models and cost. On the results slide, press E, scroll down or use the button to open the evidence page (`/evidence`): everything we asked for at the venue, with the photos each version showed. Faces are hidden.
 
 ## Run the pitch
 
