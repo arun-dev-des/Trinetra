@@ -420,16 +420,28 @@ final class FindThingsSkill: Skill, ObservableObject {
         "where", "where's", "is", "are", "was", "were", "did", "do", "does", "have", "has", "had", "can", "can't", "could", "cannot", "you", "i", "i've", "i'm", "we", "he", "she",
         "my", "the", "a", "an", "our", "his", "her", "that", "this", "those", "these", "any", "some", "find", "seen", "see", "saw", "lost", "look", "looking", "search", "for",
         "keep", "kept", "leave", "left", "put", "go", "gone", "last", "remember", "know", "tell", "me", "show", "please", "hey", "okay", "ok", "so", "and", "to", "at",
-        "anywhere", "somewhere", "today", "yesterday", "now", "it", "been", "be",
+        "anywhere", "somewhere", "today", "yesterday", "now", "it", "been", "be", "they", "them", "as", "there", "here", "again", "forgot", "forget", "then",
     ]
 
-    /// "Do you remember where I kept my water bottle?" -> "water bottle". Nil if it isn't a question about a thing.
+    /// "Yeah, I forgot. Do you remember where I kept my water bottle?" -> "water bottle". Nil if it isn't a question about a thing.
     static func thing(in text: String) -> String? {
-        var words = text.lowercased().replacingOccurrences(of: "’", with: "'")
+        text.split { ".?!".contains($0) }.compactMap { named(in: String($0)) }.last
+    }
+
+    private static func named(in sentence: String) -> String? {
+        var words = sentence.lowercased().replacingOccurrences(of: "’", with: "'")
             .split { !($0.isLetter || $0.isNumber || $0 == "'") }.map(String.init)
         // "Where is my" is often misheard: "what is my water bottle", "but is my water bottle".
         if words.count > 3, ["what", "but", "when", "wear", "were", "with"].contains(words[0]), ["is", "are"].contains(words[1]), words[2] == "my" { words[0] = "where" }
-        guard words.contains(where: triggers.contains) else { return nil }
+        // Usually the name comes after "where" or "find". If nothing does ("my keys, where are they"), look at the whole sentence.
+        let starts = [words.lastIndex { ["where", "where's"].contains($0) }, words.lastIndex(where: triggers.contains)].compactMap { $0 }
+        guard !starts.isEmpty else { return nil }
+        return starts.map { name(in: words[($0 + 1)...]) }.first { $0 != nil } ?? name(in: words[...])
+    }
+
+    /// The words left after taking "is my", "did you see the" and the like off both ends.
+    private static func name(in words: ArraySlice<String>) -> String? {
+        var words = words
         while let first = words.first, fillers.contains(first) { words.removeFirst() }
         while let last = words.last, fillers.contains(last) { words.removeLast() }
         return words.isEmpty || words.count > 6 ? nil : words.joined(separator: " ")
