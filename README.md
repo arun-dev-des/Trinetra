@@ -1,0 +1,31 @@
+# Trinetra
+
+A third eye that remembers where you keep things. This repository holds the live pitch: one page where "Where’s my" stays and the object changes, followed by four slides on how common forgetting is.
+
+## Run it
+
+Needs Node 20.9 or newer, and a current Chrome or Safari (WebGL 2).
+
+```sh
+npm install
+npm run dev
+```
+
+Open http://localhost:3211/present
+
+## Present it
+
+| Key | Does |
+|---|---|
+| → ← (or a clicker) | Next and previous slide |
+| ↑ ↓ or 1–6 | Change the object on the eye |
+| A | Show the photo the prototype really took (band-aid, tablets, keys) |
+| Space | Pause the loop |
+| 0 | Back to the eye |
+| F | Full screen |
+
+## Change it
+
+- Words, timing and answers: `content/present.json`
+- Pictures: `public/present/<word>.jpg`, real photos in `public/present/real/`. Dropping a picture on the page also works.
+- Data slides: `components/present/Data.tsx`. Sources and sums: `content/data-sources.md`

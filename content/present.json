@@ -1,0 +1,26 @@
+{
+  "lead": "Where’s my",
+  "seconds": 3.6,
+  "words": [
+    "band-aid",
+    "inhaler",
+    "tablets",
+    "keys",
+    "scissors",
+    "ID card"
+  ],
+  "answers": {
+    "keys": {
+      "where": "On the wall, above the switches.",
+      "when": "18 Dec, 3:03 PM"
+    },
+    "band-aid": {
+      "where": "In the drawer, by the bandage.",
+      "when": "19 Dec, 6:48 AM"
+    },
+    "tablets": {
+      "where": "In the drawer, at the front.",
+      "when": "19 Dec, 6:48 AM"
+    }
+  }
+}
