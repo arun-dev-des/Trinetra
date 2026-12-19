@@ -29,9 +29,8 @@ final class Glasses: ObservableObject {
 
     let finder = FindThingsSkill()
     let recorder = RecorderSkill()
-    /// The open tab decides who hears speech and taps. The camera feeds both:
-    /// memory keeps watching, and a recording goes on, whichever tab is open.
-    @Published var tab = Tab.ask
+    /// The open tab decides who hears speech and taps. A recording goes on whichever tab is open.
+    @Published var tab = Tab.ask { didSet { if tab != oldValue { updateCamera() } } }
     var skill: any Skill { tab == .ask ? finder : recorder }
     @Published private(set) var entries: [LogLine] = []
     @Published private(set) var heard = ""
@@ -78,6 +77,16 @@ final class Glasses: ObservableObject {
         shownCaption = image == nil ? "" : caption
     }
 
+    /// The camera is on only to aim (Record tab) and to record. Nothing is saved unless a recording is running.
+    func updateCamera() {
+        let on = tab == .record || recorder.needsCamera
+        guard on != cameraOn else { return }
+        cameraOn = on
+        log(.info, "Camera \(on ? "on" : "off")")
+        camera.setRunning(on)
+    }
+    private var cameraOn = false
+
     // MARK: - Lifecycle
 
     func start() async {
@@ -109,6 +118,7 @@ final class Glasses: ObservableObject {
         _ = preview
         camera.onFrame = { [weak self] frame in self?.deliver(frame) }
         camera.start { [weak self] error in self?.log(.error, error) }
+        updateCamera()
         camera.fps = max(finder.framesPerSecond, recorder.framesPerSecond)
 
         voice.onSpeakingChanged = { [weak self] speaking in

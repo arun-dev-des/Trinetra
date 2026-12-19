@@ -4,6 +4,7 @@ import SwiftUI
 struct RecordView: View {
     @EnvironmentObject var glasses: Glasses
     @ObservedObject var recorder: RecorderSkill
+    @ObservedObject var finder: FindThingsSkill
     @State private var toDelete: Recording?
 
     var body: some View {
@@ -27,7 +28,7 @@ struct RecordView: View {
             .confirmationDialog("Delete this recording?", isPresented: Binding(get: { toDelete != nil }, set: { if !$0 { toDelete = nil } }),
                                 titleVisibility: .visible, presenting: toDelete) { recording in
                 Button("Delete", role: .destructive) { recorder.delete(recording, glasses) }
-            } message: { Text("\(Recording.count($0.photos.count, "photo")) and \(Recording.count($0.notes.count, "note")). This can't be undone.") }
+            } message: { Text("\(Recording.count($0.photos.count, "photo")) and \(Recording.count($0.notes.count, "note")). This can't be undone. Ask can still find what it saw, for up to 7 days.") }
         }
     }
 
@@ -44,6 +45,8 @@ struct RecordView: View {
                                  icon: "record.circle.fill", color: left < 60 ? .orange : .white, iconColor: .red)
                         }
                         .padding(12)
+                    } else {
+                        Pill(text: finder.memoryLoading ? "Starting up…" : "Not recording. Nothing is saved.", icon: "video").padding(12)
                     }
                 }
                 .overlay(alignment: .bottom) { shutter.padding(16) }
@@ -62,6 +65,8 @@ struct RecordView: View {
             .contentShape(Circle())
         }
         .buttonStyle(.plain)
+        .disabled(finder.memoryLoading)
+        .opacity(finder.memoryLoading ? 0.4 : 1)
         .animation(.snappy, value: on)
         .sensoryFeedback(.impact, trigger: on)
         .accessibilityLabel(on ? "Stop recording" : "Start recording")
@@ -96,7 +101,7 @@ struct RecordView: View {
                 .swipeActions(allowsFullSwipe: false) { Button("Delete") { toDelete = recording }.tint(.red) }
             }
         } header: { Text("Recordings") } footer: {
-            Text(recorder.recordings.isEmpty ? "Nothing recorded yet. Tap the red button to save a photo every second, for up to ten minutes." : "Kept on this phone until you delete them.")
+            Text(recorder.recordings.isEmpty ? "Nothing recorded yet. Tap the red button to save a photo every second, for up to ten minutes. Then ask where things are." : "Kept on this phone until you delete them. Ask remembers what they showed for 7 days.")
         }
     }
 }
@@ -164,7 +169,7 @@ struct RecordingView: View {
         }
         .confirmationDialog("Delete this recording?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive) { recorder.delete(recording, glasses); dismiss() }
-        } message: { Text("This can't be undone.") }
+        } message: { Text("This can't be undone. Ask can still find what it saw, for up to 7 days.") }
         .task(id: playing) {  // four photos a second, so four times real speed
             while playing, !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(250))

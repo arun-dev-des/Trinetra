@@ -1,4 +1,3 @@
-import AVFoundation
 import SwiftUI
 
 /// Ask where something is. The answer is spoken and shown as a photo with the spot outlined.
@@ -22,7 +21,7 @@ struct AskView: View {
                     case .missing:
                         message("I don't think I've seen \(Moondream.withArticle(finder.thing))", "I checked the closest photos and wasn't sure about any of them.",
                                 icon: "questionmark.circle", action: "Show the closest photos") { finder.next(glasses) }
-                    case .noMore: message("No more photos of \(finder.thing)", "Show it to the camera next time you put it down.", icon: "photo.stack")
+                    case .noMore: message("No more photos of \(finder.thing)", "Record it next time you put it down.", icon: "photo.stack")
                     case .failed(let why): message("That didn't work", why, icon: "exclamationmark.triangle")
                     }
                 }
@@ -68,39 +67,20 @@ struct AskView: View {
         }
     }
 
-    /// There is no live view here, so this line says whether the camera is watching.
-    @ViewBuilder private var memoryLine: some View {
-        if AVCaptureDevice.authorizationStatus(for: .video) == .denied {
-            HStack {
-                Label("The camera is off, so I can't remember new things.", systemImage: "video.slash.fill")
-                Spacer()
-                Button("Open Settings") { UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!) }.buttonStyle(.bordered)
+    /// Ask only searches. New things get in by recording them.
+    private var memoryLine: some View {
+        HStack {
+            if finder.ready {
+                Label(finder.stored == 0 ? "Nothing recorded yet" : "\(Recording.count(finder.stored, "photo")) to search", systemImage: "photo.stack").monospacedDigit()
+            } else {
+                Label("Starting up…", systemImage: "hourglass")
             }
-            .font(.subheadline)
-        } else {
-            HStack {
-                Label { Text(watching.text).monospacedDigit() } icon: { Image(systemName: watching.icon).foregroundStyle(watching.color) }
-                Spacer()
-                if finder.ready {
-                    Button(finder.paused ? "Resume" : "Pause") { finder.setPaused(!finder.paused, glasses) }
-                        .buttonStyle(.bordered)
-                        .accessibilityLabel(finder.paused ? "Resume memory" : "Pause memory")
-                }
-            }
-            .font(.subheadline)
-            .padding(14)
-            .background(Color.secondary.opacity(0.1), in: RoundedRectangle(cornerRadius: 16))
+            Spacer()
+            if recorder.session == nil { Button("Record") { glasses.tab = .record }.buttonStyle(.bordered) }
         }
-    }
-
-    private var watching: (text: String, icon: String, color: Color) {
-        if finder.paused { return ("Memory paused", "pause.fill", .orange) }
-        if !finder.ready { return ("Starting up…", "hourglass", .secondary) }
-        switch finder.heat {
-        case .critical: return ("Too hot. Not watching", "thermometer.high", .orange)
-        case .serious: return ("Hot. Watching less often", "thermometer.medium", .orange)
-        default: return ("Watching · \(Recording.count(finder.stored, "photo")) kept", "eye.fill", .green)
-        }
+        .font(.subheadline)
+        .padding(14)
+        .background(Color.secondary.opacity(0.1), in: RoundedRectangle(cornerRadius: 16))
     }
 
     // MARK: - Answers

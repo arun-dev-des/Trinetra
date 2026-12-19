@@ -33,7 +33,7 @@ struct SettingsView: View {
                             Button("Erase", role: .destructive) { finder.forget(glasses) }
                         } message: { Text("This can't be undone. Recordings are kept.") }
                 } header: { Text("Memory") } footer: {
-                    Text("What the camera sees is kept for 7 days, so you can ask about it. It keeps watching while you record.")
+                    Text("Photos are added only while you record, and kept for 7 days so you can ask about them.")
                 }
 
                 Section("Models on this phone") {

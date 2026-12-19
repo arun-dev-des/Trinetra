@@ -58,6 +58,7 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, @unc
         set { lock.withLock { _fps = newValue } }
     }
 
+    /// Sets the camera up without turning it on. See `setRunning`.
     func start(onError: @escaping (String) -> Void) {
         queue.async { [self] in
             guard let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back),
@@ -82,11 +83,17 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, @unc
                 }
             }
             session.commitConfiguration()
-            session.startRunning()
         }
     }
 
-    func stop() { queue.async { [self] in session.stopRunning() } }
+    /// Turns the camera on or off, then says on the main thread whether it is delivering pictures.
+    func setRunning(_ on: Bool, done: @escaping (Bool) -> Void = { _ in }) {
+        queue.async { [self] in
+            if on != session.isRunning { on ? session.startRunning() : session.stopRunning() }
+            let running = session.isRunning && !session.inputs.isEmpty
+            DispatchQueue.main.async { done(running) }
+        }
+    }
 
     /// A still photo, or nil if the camera isn't running (e.g. the app is in the background).
     func capturePhoto() async -> UIImage? {

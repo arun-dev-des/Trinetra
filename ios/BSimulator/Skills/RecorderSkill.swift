@@ -23,6 +23,8 @@ final class RecorderSkill: Skill, ObservableObject {
     private var windowStart = Date()
     private var files = 0
     private var busy = false
+    private var starting = false
+    var needsCamera: Bool { session != nil || starting }
 
     func onStart(_ g: Glasses) { reload() }
 
@@ -54,8 +56,19 @@ final class RecorderSkill: Skill, ObservableObject {
     // MARK: - Recording
 
     func start(_ g: Glasses) {
-        guard session == nil else { return }
-        guard g.camera.session.isRunning else { return g.say("The camera isn't on, so I can't record.") }
+        guard session == nil, !starting else { return }
+        // Until memory has loaded, Ask would miss what is recorded.
+        guard !g.finder.memoryLoading else { return g.say("One moment, I'm starting up.") }
+        starting = true
+        g.updateCamera()
+        g.camera.setRunning(true) { running in
+            self.starting = false
+            if running { self.begin(g) } else { g.say("The camera isn't on, so I can't record.") }
+            g.updateCamera()
+        }
+    }
+
+    private func begin(_ g: Glasses) {
         let url = Recording.home.appending(path: Recording.stamp.string(from: Date()))
         do {
             try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
@@ -76,6 +89,7 @@ final class RecorderSkill: Skill, ObservableObject {
         guard let session else { return }
         self.session = nil
         best = nil
+        g.updateCamera()
         g.log("Stopped: \(session.photos) frames in \(session.folder.lastPathComponent)")
         g.say("\(reason)Saved \(Recording.count(session.photos, "photo"))\(session.notes.isEmpty ? "" : " and \(Recording.count(session.notes.count, "note"))").")
         reload()

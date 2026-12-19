@@ -6,7 +6,7 @@ The iPhone stands in for the B by Lenskart glasses: its camera, mic and speaker 
 
 ## How it works
 
-1. **Watch.** Once a second it keeps the sharpest frame. MobileCLIP2-S0 turns it into 19 vectors: the middle square plus 18 zoomed tiles, so small things are not lost.
+1. **Record.** Nothing is saved until you start a recording. Then, once a second, it keeps the sharpest frame. MobileCLIP2-S0 turns it into 19 vectors: the middle square plus 18 zoomed tiles, so small things are not lost.
 2. **Remember.** Photos and vectors stay on the phone, for 7 days or 2,000 views. A view replaces an older one only if every part still looks the same.
 3. **Ask.** MobileCLIP ranks every stored photo in milliseconds. Moondream 2 then looks at the best ones, about 4 seconds each, until it is at least 80% sure.
 4. **Answer.** It says when it last saw the thing and shows the photo. If Moondream isn't sure about any photo, it says it doesn't think it has seen it.
@@ -23,10 +23,10 @@ Set up: sign in to AWS as profile `trinetra`, run `cloud/deploy.sh`, then copy `
 
 ## Two tabs
 
-- **Ask.** Say, type or tap a thing. The camera keeps watching, with no live view; a line on the screen says so and can pause it. The answer shows the photo with the spot outlined; "Not there" goes to the next match.
+- **Ask.** Say, type or tap a thing. It searches what you recorded; the camera is off here. The answer shows the photo with the spot outlined; "Not there" goes to the next match.
 - **Record.** Saves the sharpest photo of each second, for up to ten minutes. What you say becomes a timed note. Recordings can be played back and deleted in the app, and are kept in `Documents/test-frames` until then.
 
-Memory keeps watching while you record. A recording goes on if you switch to Ask, and ends when the app leaves the screen.
+The camera is on in Record, so you can aim, but nothing is saved before you press record. A recording goes on if you switch to Ask, and ends when the app leaves the screen.
 
 ## Say or tap
 
@@ -34,7 +34,6 @@ Memory keeps watching while you record. A recording goes on if you switch to Ask
 |---|---|
 | "Where are my keys?" | Finds the thing. Say "where", "find", "seen" or "lost" with its name |
 | "Start recording" / "Stop recording" | Works from either tab |
-| "Pause memory" / "Resume memory" | Stops and starts watching |
 | "Forget everything", then tap | Erases all stored photos |
 
 Tap (headset play / pause): next match. Double tap: what is stored. Long press: how it works.
