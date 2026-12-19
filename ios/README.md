@@ -1,8 +1,8 @@
 # Find my things (iPhone app)
 
-Remembers what the camera sees and answers "where are my keys?" out loud. Everything runs on the phone, offline.
+Remembers what the camera sees and answers "where are my keys?" out loud. It works fully offline. An optional online check, off by default, also says where the thing is.
 
-The iPhone stands in for the B by Lenskart glasses: its camera, mic and speaker are the glasses' camera, mics and speakers, and the headset buttons are the temple taps. The screen is only a debug view.
+The iPhone stands in for the B by Lenskart glasses: its camera, mic and speaker are the glasses' camera, mics and speakers, and the headset buttons are the temple taps.
 
 ## How it works
 
@@ -11,11 +11,29 @@ The iPhone stands in for the B by Lenskart glasses: its camera, mic and speaker 
 3. **Ask.** MobileCLIP ranks every stored photo in milliseconds. Moondream 2 then looks at the best ones, about 4 seconds each, until it is at least 80% sure.
 4. **Answer.** It says when it last saw the thing and shows the photo. If Moondream isn't sure about any photo, it says it doesn't think it has seen it.
 
+## Online check (optional)
+
+Turn it on in Settings. The best three photos for a question go to our own AWS service ([`cloud/`](../cloud/look.py)), where Claude Opus 5.5 says whether the thing is there and where: "On the wall, above the switchboard."
+
+- **Guard first.** Before anything is sent, the phone holds back photos that look like an ID or bank card, or that contain such numbers. Questions about cards, IDs, passports and documents never go online.
+- **Moondream is the backup.** No network, no answer in 8 seconds, or no photo allowed out: the phone checks by itself.
+- **Trace.** The app's log shows what the guard held back, each verdict, the time and the estimated cost. The service logs the same per request, never the photos.
+
+Set up: sign in to AWS as profile `trinetra`, run `cloud/deploy.sh`, then copy `cloud/online.json` to the phone's `Documents` folder. That file holds a secret, so it is never committed.
+
+## Two tabs
+
+- **Ask.** Say, type or tap a thing. The camera keeps watching, with no live view; a line on the screen says so and can pause it. The answer shows the photo with the spot outlined; "Not there" goes to the next match.
+- **Record.** Saves the sharpest photo of each second, for up to ten minutes. What you say becomes a timed note. Recordings can be played back and deleted in the app, and are kept in `Documents/test-frames` until then.
+
+Memory keeps watching while you record. A recording goes on if you switch to Ask, and ends when the app leaves the screen.
+
 ## Say or tap
 
 | Say | Does |
 |---|---|
 | "Where are my keys?" | Finds the thing. Say "where", "find", "seen" or "lost" with its name |
+| "Start recording" / "Stop recording" | Works from either tab |
 | "Pause memory" / "Resume memory" | Stops and starts watching |
 | "Forget everything", then tap | Erases all stored photos |
 
@@ -44,7 +62,8 @@ Without them the app still answers, but unchecked. Deleting the app deletes the 
 ## Known limits
 
 - Keys can match a laptop keyboard. Water bottle and extension board were wrong in the test.
-- Speech without "where", "find" or a similar word is ignored, with no reply.
+- The guard held back all 10 PAN card frames in a 69-frame recording, plus 18 harmless ones. Its limit was chosen on those same frames, so it can still miss a card.
+- Longer speech without "where", "find" or a similar word is ignored.
 - The phone gets warm. iOS pauses the camera when the app is in the background.
 
 ## Code
@@ -52,10 +71,11 @@ Without them the app still answers, but unchecked. Deleting the app deletes the 
 ```
 BSimulator/
   Glasses/   camera, speech in and out, taps, audio route, built-in commands
-  Memory/    Clip (MobileCLIP), SightMemory (stored views and search), Moondream (checks a photo)
-  Skills/    FindThingsSkill, and the Skill protocol it follows
+  Memory/    Clip (MobileCLIP), SightMemory (stored views and search), Moondream (checks a photo),
+             PrivacyGuard (what may leave the phone), Online (the AWS check)
+  Skills/    FindThingsSkill (Ask), RecorderSkill (Record), and the Skill protocol they follow
   Models/    MobileCLIP2-S0 as Core ML, and its tokenizer table
-  UI/        debug view and settings
+  UI/        the two tabs, settings and a debug log
 Frameworks/  llama.cpp release b13489, iPhone part only
 ```
 
