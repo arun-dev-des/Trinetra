@@ -24,8 +24,9 @@ While recording, each frame's 19 vectors are compared with the tag photos. That 
 | Below 0.42 | Not it | Dropped |
 
 - **Only save my B Tags**, a switch in the Record tab, is on by default once there is a tag. Off saves a photo every second, as before, and tags are still noticed.
+- **Hot phone.** Frames are still checked every second, and the last frame is checked before a recording ends.
 - **Recording is quiet.** It doesn't announce what it sees. Stop, then ask.
-- **Ask** answers from the newest clear sighting of a tag, without waiting for Moondream.
+- **Ask** answers from the newest clear sighting of a tag, without waiting for Moondream. If there are only possible sightings and Moondream isn't sure either, it shows the best one as "might be it".
 - Tag photos stay on the phone, in `Documents/b-tags`.
 
 ## Online check (optional)
@@ -92,6 +93,7 @@ Of 580 checks on frames without the thing, 0 came out as clear and 26 as maybe.
 ## Known limits
 
 - **B Tags can be missed.** The bottle was missed when it lay on its side or in a dim drawer. Tag a thing from several sides, and again in dim light.
+- **Small things score low.** A sunscreen tube on a desk scored 0.47 and 0.59, and keys on a table 0.42. Zooming in further or cutting the background out of the tag photos hardly helped.
 - **Look-alikes match.** Another bunch of keys with a padlock was taken for the tagged one.
 
 - Keys can match a laptop keyboard. Water bottle and extension board were wrong in the test.

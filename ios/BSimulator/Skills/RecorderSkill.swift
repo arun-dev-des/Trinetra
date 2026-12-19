@@ -28,6 +28,8 @@ final class RecorderSkill: Skill, ObservableObject {
     static let tagsOnlyKey = "tags.only"
     static var tagsOnly: Bool { UserDefaults.standard.object(forKey: tagsOnlyKey) as? Bool ?? true }
 
+    /// True for the moment between pressing stop and the last frame being looked at.
+    private(set) var stopping = false
     /// The recording in progress, or nil.
     @Published private(set) var session: Session?
     /// Finished recordings, newest first.
@@ -100,7 +102,22 @@ final class RecorderSkill: Skill, ObservableObject {
         g.say("Recording.")
     }
 
+    /// `check`: take the time to look at the last frame and at unsure sightings. Not possible when the app is leaving the screen.
     func stop(_ g: Glasses, because reason: String = "", check: Bool = true) {
+        guard let session else { return }
+        guard check else { return end(g, because: reason, check: false) }
+        guard !stopping else { return }
+        stopping = true
+        Task {
+            if let last = best, !session.tagsOnly, !busy { save(last.frame, g) }
+            await g.finder.finishWatching(g)
+            for _ in 0..<20 where busy { try? await Task.sleep(for: .milliseconds(50)) }  // the last photo
+            end(g, because: reason, check: true)
+        }
+    }
+
+    private func end(_ g: Glasses, because reason: String, check: Bool) {
+        stopping = false
         guard let session else { return }
         self.session = nil
         best = nil
@@ -146,7 +163,7 @@ final class RecorderSkill: Skill, ObservableObject {
     }
 
     func onFrame(_ frame: Frame, _ g: Glasses) {
-        guard let session else { return }
+        guard let session, !stopping else { return }
         guard frame.time.timeIntervalSince(session.started) < Self.maxSeconds else { return stop(g, because: "Ten minutes is the limit. ") }
         guard !session.tagsOnly else { return }  // `looked` decides
         let sharpness = frame.sharpness
