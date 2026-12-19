@@ -25,13 +25,24 @@ final class Glasses: ObservableObject {
     private let voice = Voice()
     private let taps = Taps()
 
-    enum Tab: Hashable { case ask, record }
+    enum Tab: Hashable { case ask, tag, record }
 
     let finder = FindThingsSkill()
     let recorder = RecorderSkill()
+    let tagger = TagSkill()
     /// The open tab decides who hears speech and taps. A recording goes on whichever tab is open.
-    @Published var tab = Tab.ask { didSet { if tab != oldValue { updateCamera() } } }
-    var skill: any Skill { tab == .ask ? finder : recorder }
+    @Published var tab = Tab.ask { didSet {
+        guard tab != oldValue else { return }
+        if tab != .tag { tagger.cancel(self) }
+        updateCamera()
+    } }
+    var skill: any Skill {
+        switch tab {
+        case .ask: finder
+        case .tag: tagger
+        case .record: recorder
+        }
+    }
     @Published private(set) var entries: [LogLine] = []
     @Published private(set) var heard = ""
     @Published private(set) var route = ""
@@ -77,9 +88,9 @@ final class Glasses: ObservableObject {
         shownCaption = image == nil ? "" : caption
     }
 
-    /// The camera is on only to aim (Record tab) and to record. Nothing is saved unless a recording is running.
+    /// The camera is on only to aim (B Tag and Record tabs) and to record. Nothing is saved unless you tag a thing or record.
     func updateCamera() {
-        let on = tab == .record || recorder.needsCamera
+        let on = tab != .ask || recorder.needsCamera
         guard on != cameraOn else { return }
         cameraOn = on
         log(.info, "Camera \(on ? "on" : "off")")
@@ -128,7 +139,7 @@ final class Glasses: ObservableObject {
         ears.onPartial = { [weak self] text in self?.heard = text }
         ears.onFinal = { [weak self] text in self?.hear(text) }
         ears.onError = { [weak self] error in self?.log(.error, error) }
-        ears.hints = FindThingsSkill.hints
+        ears.hints = FindThingsSkill.hints + FindThingsSkill.common.map { "Remember my \($0)" }
         if micOn { ears.start() }
 
         taps.onTap = { [weak self] tap in self?.tap(tap, source: "headset") }
@@ -137,11 +148,13 @@ final class Glasses: ObservableObject {
         log(.info, "Glasses on. Route: \(route). Speech recognition: \(ears.onDevice ? "on-device" : "needs internet").")
         finder.onStart(self)
         recorder.onStart(self)
+        tagger.onStart(self)
     }
 
     /// The camera stops when the app leaves the screen, so a recording ends there.
     func leftScreen() {
-        recorder.stop(self, because: "The camera can't run in the background, so recording stopped. ")
+        tagger.cancel(self)
+        recorder.stop(self, because: "The camera can't run in the background, so recording stopped. ", check: false)
     }
 
     /// Stop talking.
@@ -165,8 +178,10 @@ final class Glasses: ObservableObject {
         }
         let takingNotes = tab == .record && recorder.session != nil
         if !takingNotes {
-            if Commands.handle(text, self) { return }
-            if FindThingsSkill.thing(in: text) != nil { tab = .ask }  // a question is answered from either tab
+            // "Remember my keys" and questions work from any tab.
+            if text.lowercased().hasPrefix("remember"), TagSkill.name(in: text) != nil { tab = .tag }
+            else if Commands.handle(text, self) { return }
+            else if FindThingsSkill.thing(in: text) != nil { tab = .ask }
         }
         skill.onSpeech(text, self)
     }
@@ -182,6 +197,7 @@ final class Glasses: ObservableObject {
         framesDelivered += 1
         finder.onFrame(frame, self)
         recorder.onFrame(frame, self)
+        tagger.onFrame(frame, self)
     }
 
     private func log(_ kind: LogLine.Kind, _ text: String) {

@@ -120,7 +120,12 @@ final class FindThingsSkill: Skill, ObservableObject {
         Task {
             let started = Date()
             do {
-                if try await memory.add(keep.frame.pixelBuffer, at: keep.frame.time) == .replaced { replaced += 1 }
+                let vectors = try await memory.embed(keep.frame.pixelBuffer)
+                let hits = g.tagger.matcher?.hits(in: vectors) ?? []
+                if g.recorder.looked(keep.frame, hits, g) {
+                    if try await memory.add(keep.frame.pixelBuffer, vectors, at: keep.frame.time, keeping: g.tagger.lastSightings(except: hits)) == .replaced { replaced += 1 }
+                    g.tagger.saw(hits, view: SightMemory.id(at: keep.frame.time), g)
+                }
                 looked += 1
                 let count = await memory.count
                 if count != stored { stored = count }
@@ -215,12 +220,44 @@ final class FindThingsSkill: Skill, ObservableObject {
                 return g.say("Nothing is recorded yet. Say start recording first.")
             }
             self.matches = found
+            if await self.useTag(memory, g) { return self.showSighting(g) }
             if self.moondream != nil || Online.isOn { g.say("Let me check.") }
             await self.askOnline(g)
             guard !Task.isCancelled else { return }
             try await self.showNext(g)
         }
     }
+
+    /// For a B Tag, puts the times it was seen first, newest first. True if it was surely seen.
+    private func useTag(_ memory: SightMemory, _ g: Glasses) async -> Bool {
+        guard let tag = g.tagger.tag(named: thing) else { return false }
+        let kept = await memory.ids
+        var seen: [TagSkill.Sighting] = []
+        for sighting in tag.sightings.reversed() where kept.contains(sighting.view) {
+            // One photo per minute is enough; "Not there" should go to another time, not the same second.
+            if !seen.contains(where: { $0.sure == sighting.sure && abs($0.time.timeIntervalSince(sighting.time)) < 60 }) { seen.append(sighting) }
+        }
+        seen = Array(seen.filter(\.sure).prefix(6)) + seen.filter { !$0.sure }.prefix(3)
+        guard !seen.isEmpty else { return false }
+        let ids = Set(seen.map(\.view))
+        matches = seen.map { SightMemory.Match(id: $0.view, time: $0.time, score: $0.score, region: Clip.regions[$0.region], looksLikeCard: false) } + matches.filter { !ids.contains($0.id) }
+        confirmed = Set(seen.filter(\.sure).map(\.view))
+        g.log("B Tag \"\(tag.name)\": \(confirmed.count) sure and \(seen.count - confirmed.count) unsure sightings")
+        return !confirmed.isEmpty
+    }
+
+    private func showSighting(_ g: Glasses) {
+        current = 0
+        present(g)
+    }
+
+    /// How sure Moondream is that the thing is in this stored view. Nil if it can't say.
+    func check(_ thing: String, view: Int, region: Int) async -> Float? {
+        guard let memory, let moondream, let photo = CIImage(contentsOf: memory.photo(view)) else { return nil }
+        return try? await moondream.sees(thing, in: photo, region: Clip.regions[region])
+    }
+
+    var memoryReady: Bool { memory != nil }
 
     /// The next match, for when the thing isn't where the last photo showed it.
     func next(_ g: Glasses) {
@@ -362,6 +399,7 @@ final class FindThingsSkill: Skill, ObservableObject {
         Task {
             await memory.forgetEverything()
             stored = 0
+            g.tagger.forgetSightings(g)
             g.say("Erased.")
         }
     }

@@ -31,7 +31,7 @@ struct SettingsView: View {
                         .disabled(finder.stored == 0)
                         .confirmationDialog("Erase everything I've seen?", isPresented: $confirmErase, titleVisibility: .visible) {
                             Button("Erase", role: .destructive) { finder.forget(glasses) }
-                        } message: { Text("This can't be undone. Recordings are kept.") }
+                        } message: { Text("This can't be undone. Recordings and B Tags are kept.") }
                 } header: { Text("Memory") } footer: {
                     Text("Photos are added only while you record, and kept for 7 days so you can ask about them.")
                 }

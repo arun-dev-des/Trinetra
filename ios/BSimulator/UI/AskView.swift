@@ -43,7 +43,7 @@ struct AskView: View {
             .alert("Erase everything I've seen?", isPresented: Binding(get: { finder.forgetAsked != nil }, set: { if !$0 { finder.cancelForget() } })) {
                 Button("Erase", role: .destructive) { finder.forget(glasses) }
                 Button("Keep", role: .cancel) {}
-            } message: { Text("This can't be undone. Recordings are kept.") }
+            } message: { Text("This can't be undone. Recordings and B Tags are kept.") }
         }
     }
 

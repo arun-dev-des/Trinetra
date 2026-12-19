@@ -5,13 +5,21 @@ struct RecordView: View {
     @EnvironmentObject var glasses: Glasses
     @ObservedObject var recorder: RecorderSkill
     @ObservedObject var finder: FindThingsSkill
+    @ObservedObject var tagger: TagSkill
+    @AppStorage(RecorderSkill.tagsOnlyKey) private var tagsOnly = true
     @State private var toDelete: Recording?
 
     var body: some View {
         NavigationStack {
             List {
                 camera
-                if let session = recorder.session { notes(session) } else { library }
+                if let session = recorder.session {
+                    if !tagger.tags.isEmpty { lookout(session) }
+                    notes(session)
+                } else {
+                    choice
+                    library
+                }
             }
             .contentMargins(.top, 8, for: .scrollContent)
             .scrollDismissesKeyboard(.interactively)
@@ -34,14 +42,14 @@ struct RecordView: View {
 
     private var camera: some View {
         Section {
-            CameraCard()
+            CameraCard(tab: .record)
                 .aspectRatio(1, contentMode: .fit)
                 .overlay { if recorder.session != nil { RoundedRectangle(cornerRadius: 20).strokeBorder(.red, lineWidth: 4) } }
                 .overlay(alignment: .top) {
                     if let session = recorder.session {
                         TimelineView(.periodic(from: session.started, by: 1)) { now in
                             let seconds = max(0, now.date.timeIntervalSince(session.started)), left = max(0, RecorderSkill.maxSeconds - seconds)
-                            Pill(text: "\(Recording.length(seconds)) · \(Recording.count(session.photos, "photo"))" + (left < 60 ? " · \(Int(left)) s left" : ""),
+                            Pill(text: "\(Recording.length(seconds)) · " + (session.tagsOnly ? "kept \(session.photos) of \(session.checked)" : Recording.count(session.photos, "photo")) + (left < 60 ? " · \(Int(left)) s left" : ""),
                                  icon: "record.circle.fill", color: left < 60 ? .orange : .white, iconColor: .red)
                         }
                         .padding(12)
@@ -70,6 +78,35 @@ struct RecordView: View {
         .animation(.snappy, value: on)
         .sensoryFeedback(.impact, trigger: on)
         .accessibilityLabel(on ? "Stop recording" : "Start recording")
+    }
+
+    private var choice: some View {
+        Section {
+            if tagger.tags.isEmpty {
+                Button { glasses.tab = .tag } label: { Label("Add a B Tag", systemImage: "tag") }
+            } else {
+                Toggle("Only save my B Tags", isOn: $tagsOnly)
+            }
+        } footer: {
+            Text(tagger.tags.isEmpty ? "Tag the things that matter, and recordings can save only photos with them."
+                 : tagsOnly ? "Looks for your \(TagSkill.list(tagger.tags.map(\.name))). Other photos aren't saved, so Ask can't find other things."
+                 : "Saves a photo every second, so Ask can find anything in them.")
+        }
+    }
+
+    private func lookout(_ session: RecorderSkill.Session) -> some View {
+        Section("Looking for") {
+            ForEach(tagger.tags) { tag in
+                let seen = session.seen.contains(tag.id), maybe = session.maybe[tag.id] != nil
+                HStack {
+                    Text(tag.name.prefix(1).uppercased() + tag.name.dropFirst())
+                    Spacer()
+                    Label(seen ? "Seen" : maybe ? "Maybe" : "Not yet", systemImage: seen ? "checkmark.circle.fill" : maybe ? "questionmark.circle" : "circle")
+                        .foregroundStyle(seen ? .green : .secondary)
+                }
+            }
+        }
+        .sensoryFeedback(.success, trigger: session.seen.count) { $1 > $0 }
     }
 
     private func notes(_ session: RecorderSkill.Session) -> some View {
@@ -101,7 +138,7 @@ struct RecordView: View {
                 .swipeActions(allowsFullSwipe: false) { Button("Delete") { toDelete = recording }.tint(.red) }
             }
         } header: { Text("Recordings") } footer: {
-            Text(recorder.recordings.isEmpty ? "Nothing recorded yet. Tap the red button to save a photo every second, for up to ten minutes. Then ask where things are." : "Kept on this phone until you delete them. Ask remembers what they showed for 7 days.")
+            Text(recorder.recordings.isEmpty ? "Nothing recorded yet. Tap the red button to start, for up to ten minutes. Then ask where things are." : "Kept on this phone until you delete them. Ask remembers what they showed for 7 days.")
         }
     }
 }

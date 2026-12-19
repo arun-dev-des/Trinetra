@@ -46,10 +46,15 @@ actor SightMemory {
     var count: Int { views.count }
     var oldest: Date? { views.first?.time }
 
-    func add(_ buffer: CVPixelBuffer, at time: Date) throws -> Outcome {
-        let vectors = try clip.embed(buffer)
-        let unchanged = views.filter { Self.likeness($0.vectors, vectors) >= sameView }
-        let view = View(id: Int(time.timeIntervalSince1970 * 1000), vectors: vectors)
+    var ids: Set<Int> { Set(views.map(\.id)) }
+    static func id(at time: Date) -> Int { Int(time.timeIntervalSince1970 * 1000) }
+
+    func embed(_ buffer: CVPixelBuffer) throws -> [Float] { try clip.embed(buffer) }
+
+    /// `keeping`: views that must stay even if this one looks the same.
+    func add(_ buffer: CVPixelBuffer, _ vectors: [Float], at time: Date, keeping: Set<Int> = []) throws -> Outcome {
+        let unchanged = views.filter { !keeping.contains($0.id) && Self.likeness($0.vectors, vectors) >= sameView }
+        let view = View(id: Self.id(at: time), vectors: vectors)
 
         let image = CIImage(cvPixelBuffer: buffer)
         let quality = [kCGImageDestinationLossyCompressionQuality as CIImageRepresentationOption: 0.7]
