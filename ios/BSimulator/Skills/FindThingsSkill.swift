@@ -1,9 +1,9 @@
 import UIKit
 
-/// Find my things: while on, remembers what the camera sees, on the phone and offline.
+/// Find my things: remembers what the camera sees while you record, on the phone and offline.
 /// Ask for anything: "where are my scissors?" It shows the photo and says when that was.
 /// Tap: next match. Double tap: what is stored. Long press: how it works.
-/// Say "pause memory", "resume memory" or "forget everything".
+/// Say "forget everything" to erase it.
 ///
 /// Two models share the work. MobileCLIP ranks every stored photo in milliseconds but always finds something.
 /// Moondream then looks at the top few, about 4 seconds each, and says whether the thing is really there.
@@ -12,7 +12,7 @@ import UIKit
 /// look like an ID or bank card are never sent. If there's no network or no answer, Moondream does the work.
 final class FindThingsSkill: Skill, ObservableObject {
     let name = "Ask"
-    let summary = "Remembers what the camera sees, on the phone. Ask where anything is. Tap for the next match. Say pause memory to stop watching."
+    let summary = "Finds things in what you recorded, on the phone. Ask where anything is. Tap for the next match."
     let framesPerSecond = 4.0
 
     /// How sure Moondream must be before the skill says "found".
@@ -24,10 +24,10 @@ final class FindThingsSkill: Skill, ObservableObject {
     @Published private(set) var phase = Phase.idle
     @Published private(set) var answer: Answer?
     @Published private(set) var thing = ""
-    @Published private(set) var paused = false
+    /// True until the stored photos are loaded.
+    @Published private(set) var memoryLoading = true
     @Published private(set) var ready = false
     @Published private(set) var stored = 0
-    @Published private(set) var heat = ProcessInfo.ThermalState.nominal
     /// Set while "forget everything" waits for a tap.
     @Published private(set) var forgetAsked: Date?
     /// The last few things asked for, newest first.
@@ -71,6 +71,7 @@ final class FindThingsSkill: Skill, ObservableObject {
                 g.log("Memory failed to load: \(error.localizedDescription)")
                 g.say("My memory didn't load, so I can't find things.")
             }
+            memoryLoading = false
             if Moondream.isInstalled {
                 let started = Date()
                 do {
@@ -103,11 +104,11 @@ final class FindThingsSkill: Skill, ObservableObject {
 
     // MARK: - Watching
 
-    /// Keeps the sharpest frame of each second. A hot phone slows down, then stops watching.
+    /// While recording, keeps the sharpest frame of each second. A hot phone slows down, then stops watching.
     func onFrame(_ frame: Frame, _ g: Glasses) {
-        guard let memory, !paused, search == nil else { return }  // looking things up needs the whole phone
+        guard g.recorder.session != nil else { return best = nil }
+        guard let memory, search == nil else { return }  // looking things up needs the whole phone
         let heat = ProcessInfo.processInfo.thermalState
-        if heat != self.heat { self.heat = heat }
         guard heat != .critical else { return }
 
         let sharpness = frame.sharpness
@@ -143,12 +144,6 @@ final class FindThingsSkill: Skill, ObservableObject {
 
     func onSpeech(_ text: String, _ g: Glasses) {
         let lower = text.lowercased()
-        if lower.contains("pause memory") || lower.contains("stop watching") {
-            return setPaused(true, g)
-        }
-        if lower.contains("resume memory") || lower.contains("start watching") {
-            return setPaused(false, g)
-        }
         if lower.contains("forget everything") {
             forgetAsked = Date()
             return g.say("Tap to erase everything I've seen. This can't be undone.")
@@ -173,12 +168,6 @@ final class FindThingsSkill: Skill, ObservableObject {
         case .double: describeMemory(g)
         case .long: g.say(summary)
         }
-    }
-
-    func setPaused(_ on: Bool, _ g: Glasses) {
-        paused = on
-        best = nil
-        g.say(on ? "Paused. I'm not storing anything. Say resume memory to go on." : "Watching again.")
     }
 
     /// Stops looking, or closes the answer.
@@ -222,8 +211,8 @@ final class FindThingsSkill: Skill, ObservableObject {
             g.log("Search \"\(thing)\" in \(Int(Date().timeIntervalSince(started) * 1000)) ms: "
                   + found.map { String(format: "%.3f %@", $0.score, $0.time.formatted(date: .omitted, time: .standard)) }.joined(separator: " | "))
             guard !found.isEmpty else {
-                self.phase = .failed("I haven't stored anything yet. Point the camera around the room first.")
-                return g.say("I haven't stored anything yet. Look around first.")
+                self.phase = .failed("Nothing is recorded yet. Open Record and press the red button first.")
+                return g.say("Nothing is recorded yet. Say start recording first.")
             }
             self.matches = found
             if self.moondream != nil || Online.isOn { g.say("Let me check.") }
@@ -359,8 +348,8 @@ final class FindThingsSkill: Skill, ObservableObject {
         guard let memory else { return g.say("I'm still starting up.") }
         Task {
             let count = await memory.count
-            guard count > 0, let oldest = await memory.oldest else { return g.say("I haven't stored anything yet.") }
-            g.say("\(count) views stored. The oldest is from \(Self.ago(oldest)).\(paused ? " Memory is paused." : "")")
+            guard count > 0, let oldest = await memory.oldest else { return g.say("Nothing is recorded yet.") }
+            g.say("\(count) views stored. The oldest is from \(Self.ago(oldest)).")
         }
     }
 
@@ -382,7 +371,7 @@ final class FindThingsSkill: Skill, ObservableObject {
     /// Things people lose. Used to understand half-heard questions and to help speech recognition.
     static let common = ["keys", "key", "medicine", "medicines", "tablet", "tablets", "inhaler", "scissors", "wallet", "money", "helmet", "glasses", "spectacles",
                          "band-aid", "bandage", "bandages", "earphones", "charger", "watch", "umbrella", "phone", "remote", "water bottle", "laptop", "bag"]
-    static let hints = common.map { "Where \($0.hasSuffix("s") ? "are" : "is") my \($0)?" } + ["pause memory", "resume memory", "forget everything"]
+    static let hints = common.map { "Where \($0.hasSuffix("s") ? "are" : "is") my \($0)?" } + ["start recording", "stop recording", "forget everything"]
 
     private static let triggers: Set<String> = ["where", "where's", "find", "seen", "lost", "looking", "search", "kept", "keep"]
     private static let fillers: Set<String> = [

@@ -11,7 +11,7 @@ struct RootView: View {
             AskView(finder: glasses.finder, recorder: glasses.recorder)
                 .tabItem { Label("Ask", systemImage: "magnifyingglass") }
                 .tag(Glasses.Tab.ask)
-            RecordView(recorder: glasses.recorder)
+            RecordView(recorder: glasses.recorder, finder: glasses.finder)
                 .tabItem { Label("Record", systemImage: "record.circle") }
                 .tag(Glasses.Tab.record)
         }
