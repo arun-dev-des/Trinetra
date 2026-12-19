@@ -24,6 +24,7 @@ While recording, each frame's 19 vectors are compared with the tag photos. That 
 | Below 0.42 | Not it | Dropped |
 
 - **Only save my B Tags**, a switch in the Record tab, is on by default once there is a tag. Off saves a photo every second, as before, and tags are still noticed.
+- **Recording is quiet.** It doesn't announce what it sees. Stop, then ask.
 - **Ask** answers from the newest clear sighting of a tag, without waiting for Moondream.
 - Tag photos stay on the phone, in `Documents/b-tags`.
 

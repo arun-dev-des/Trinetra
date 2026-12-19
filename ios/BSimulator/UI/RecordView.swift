@@ -14,7 +14,6 @@ struct RecordView: View {
             List {
                 camera
                 if let session = recorder.session {
-                    if !tagger.tags.isEmpty { lookout(session) }
                     notes(session)
                 } else {
                     choice
@@ -89,24 +88,9 @@ struct RecordView: View {
             }
         } footer: {
             Text(tagger.tags.isEmpty ? "Tag the things that matter, and recordings can save only photos with them."
-                 : tagsOnly ? "Looks for your \(TagSkill.list(tagger.tags.map(\.name))). Other photos aren't saved, so Ask can't find other things."
+                 : tagsOnly ? "Saves only photos with your \(TagSkill.list(tagger.tags.map(\.name))). Just record and move around, then ask. Ask can't find other things."
                  : "Saves a photo every second, so Ask can find anything in them.")
         }
-    }
-
-    private func lookout(_ session: RecorderSkill.Session) -> some View {
-        Section("Looking for") {
-            ForEach(tagger.tags) { tag in
-                let seen = session.seen.contains(tag.id), maybe = session.maybe[tag.id] != nil
-                HStack {
-                    Text(tag.name.prefix(1).uppercased() + tag.name.dropFirst())
-                    Spacer()
-                    Label(seen ? "Seen" : maybe ? "Maybe" : "Not yet", systemImage: seen ? "checkmark.circle.fill" : maybe ? "questionmark.circle" : "circle")
-                        .foregroundStyle(seen ? .green : .secondary)
-                }
-            }
-        }
-        .sensoryFeedback(.success, trigger: session.seen.count) { $1 > $0 }
     }
 
     private func notes(_ session: RecorderSkill.Session) -> some View {

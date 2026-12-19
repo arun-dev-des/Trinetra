@@ -97,7 +97,7 @@ final class RecorderSkill: Skill, ObservableObject {
         best = nil
         let tagsOnly = session?.tagsOnly == true
         g.log("Recording to \(url.lastPathComponent)\(tagsOnly ? ", B Tags only" : "")")
-        g.say(tagsOnly ? "Looking for your \(TagSkill.list(g.tagger.tags.map(\.name)))." : "Recording.")
+        g.say("Recording.")
     }
 
     func stop(_ g: Glasses, because reason: String = "", check: Bool = true) {
@@ -106,40 +106,30 @@ final class RecorderSkill: Skill, ObservableObject {
         best = nil
         g.updateCamera()
         g.log("Stopped: \(session.photos) frames in \(session.folder.lastPathComponent)")
-        var words = "\(reason)Saved \(Recording.count(session.photos, "photo"))\(session.notes.isEmpty ? "" : " and \(Recording.count(session.notes.count, "note"))")."
+        // What was seen isn't announced: the wearer just walks around, and asks later.
         let unsure = session.maybe.filter { !session.seen.contains($0.key) }
-        func names(_ choose: (UUID) -> Bool) -> String { TagSkill.list(g.tagger.tags.filter { choose($0.id) }.map(\.name)) }
-        let seen = names(session.seen.contains), maybe = names { unsure[$0] != nil }, missed = names { !session.seen.contains($0) && unsure[$0] == nil }
-        if !seen.isEmpty { words += " I saw your \(seen)." }
-        if !maybe.isEmpty { words += " Maybe your \(maybe)." + (check ? " Let me check." : "") }
-        if session.tagsOnly, !missed.isEmpty { words += " I didn't see your \(missed)." }
+        let nothing = session.tagsOnly && session.photos == 0 && session.notes.isEmpty
+        let words = reason + (nothing ? "Stopped. None of your B Tags came into view."
+            : "Saved \(Recording.count(session.photos, "photo"))\(session.notes.isEmpty ? "" : " and \(Recording.count(session.notes.count, "note"))").")
         g.say(words)
         if session.photos == 0, session.notes.isEmpty { try? FileManager.default.removeItem(at: session.folder) }
         reload()
         if check, !unsure.isEmpty { settle(unsure, g) }
     }
 
-    /// Asks Moondream about the B Tags that were only maybe seen. The photos are kept either way.
+    /// Quietly asks Moondream about the B Tags that were only maybe seen, so Ask can answer at once. The photos are kept either way.
     private func settle(_ unsure: [UUID: [(view: Int, hit: TagMatcher.Hit)]], _ g: Glasses) {
         Task {
-            var yes: [String] = [], no: [String] = []
             for (id, sightings) in unsure {
                 guard let name = g.tagger.name(id) else { continue }
-                var sure = false
-                for sighting in sightings.sorted(by: { $0.hit.score > $1.hit.score }).prefix(2) where !sure {
+                for sighting in sightings.sorted(by: { $0.hit.score > $1.hit.score }).prefix(2) {
                     guard let chance = await g.finder.check(name, view: sighting.view, region: sighting.hit.region) else { continue }
                     g.log(String(format: "Moondream: %@ after recording? %.0f%%", name, chance * 100))
-                    if chance >= FindThingsSkill.sure {
-                        sure = true
-                        g.tagger.confirm(id, view: sighting.view, g)
-                    }
+                    guard chance >= FindThingsSkill.sure else { continue }
+                    g.tagger.confirm(id, view: sighting.view, g)
+                    break
                 }
-                if sure { yes.append(name) } else { no.append(name) }
             }
-            // A new recording or question matters more than this news.
-            if case .searching = g.finder.phase { return }
-            guard session == nil else { return }
-            g.say((yes.isEmpty ? "" : "Yes, I saw your \(TagSkill.list(yes)). ") + (no.isEmpty ? "" : "I'm not sure about your \(TagSkill.list(no)), but I kept the photos."))
         }
     }
 

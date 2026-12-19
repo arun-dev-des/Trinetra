@@ -216,6 +216,10 @@ final class FindThingsSkill: Skill, ObservableObject {
             g.log("Search \"\(thing)\" in \(Int(Date().timeIntervalSince(started) * 1000)) ms: "
                   + found.map { String(format: "%.3f %@", $0.score, $0.time.formatted(date: .omitted, time: .standard)) }.joined(separator: " | "))
             guard !found.isEmpty else {
+                if let tag = g.tagger.tag(named: thing) {
+                    self.phase = .failed("Your \(tag.name) didn't come into view in a recording yet.")
+                    return g.say("I haven't seen your \(tag.name) in a recording yet.")
+                }
                 self.phase = .failed("Nothing is recorded yet. Open Record and press the red button first.")
                 return g.say("Nothing is recorded yet. Say start recording first.")
             }
