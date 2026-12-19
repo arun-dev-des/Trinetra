@@ -11,6 +11,24 @@ The iPhone stands in for the B by Lenskart glasses: its camera, mic and speaker 
 3. **Ask.** MobileCLIP ranks every stored photo in milliseconds. Moondream 2 then looks at the best ones, about 4 seconds each, until it is at least 80% sure.
 4. **Answer.** It says when it last saw the thing and shows the photo. If Moondream isn't sure about any photo, it says it doesn't think it has seen it.
 
+## B Tags
+
+A B Tag is a thing the glasses should look out for. In the B Tag tab, hold it in the box and say "Remember my keys". Turn it slowly while five photos are taken.
+
+While recording, each frame's 19 vectors are compared with the tag photos. That adds less than a millisecond, because the vectors are needed anyway.
+
+| Score | Means | What happens |
+|---|---|---|
+| 0.55 or more | Clearly the thing | Saved, and becomes the tag's "last seen" |
+| 0.42 to 0.55 | Maybe | Saved. If the thing wasn't clearly seen in that recording, Moondream checks the best two photos afterwards |
+| Below 0.42 | Not it | Dropped |
+
+- **Only save my B Tags**, a switch in the Record tab, is on by default once there is a tag. Off saves a photo every second, as before, and tags are still noticed.
+- **Hot phone.** Frames are still checked every second, and the last frame is checked before a recording ends.
+- **Recording is quiet.** It doesn't announce what it sees. Stop, then ask.
+- **Ask** answers from the newest clear sighting of a tag, without waiting for Moondream. If there are only possible sightings and Moondream isn't sure either, it shows the best one as "might be it".
+- Tag photos stay on the phone, in `Documents/b-tags`.
+
 ## Online check (optional)
 
 Turn it on in Settings. The best three photos for a question go to our own AWS service ([`cloud/`](../cloud/look.py)), where Claude Opus 5.5 says whether the thing is there and where: "On the wall, above the switchboard."
@@ -21,19 +39,21 @@ Turn it on in Settings. The best three photos for a question go to our own AWS s
 
 Set up: sign in to AWS as profile `trinetra`, run `cloud/deploy.sh`, then copy `cloud/online.json` to the phone's `Documents` folder. That file holds a secret, so it is never committed.
 
-## Two tabs
+## Three tabs
 
 - **Ask.** Say, type or tap a thing. It searches what you recorded; the camera is off here. The answer shows the photo with the spot outlined; "Not there" goes to the next match.
-- **Record.** Saves the sharpest photo of each second, for up to ten minutes. What you say becomes a timed note. Recordings can be played back and deleted in the app, and are kept in `Documents/test-frames` until then.
+- **B Tag.** Show it a thing and name it. The list shows when each one was last seen.
+- **Record.** Saves the sharpest photo of each second, or only those with a B Tag, for up to ten minutes. What you say becomes a timed note. Recordings can be played back and deleted in the app, and are kept in `Documents/test-frames` until then.
 
-The camera is on in Record, so you can aim, but nothing is saved before you press record. A recording goes on if you switch to Ask, and ends when the app leaves the screen.
+The camera is on in B Tag and Record, so you can aim, but nothing is saved before you name a thing or press record. A recording goes on if you switch tabs, and ends when the app leaves the screen.
 
 ## Say or tap
 
 | Say | Does |
 |---|---|
 | "Where are my keys?" | Finds the thing. Say "where", "find", "seen" or "lost" with its name |
-| "Start recording" / "Stop recording" | Works from either tab |
+| "Remember my keys" | Makes a B Tag, or adds five photos to one with that name |
+| "Start recording" / "Stop recording" | Works from any tab |
 | "Forget everything", then tap | Erases all stored photos |
 
 Tap (headset play / pause): next match. Double tap: what is stored. Long press: how it works.
@@ -58,7 +78,23 @@ Without them the app still answers, but unchecked. Deleting the app deletes the 
 - **22 of 24 questions right** on a 69-second recording, worked out from Moondream's results on the phone. The 80% rule was chosen with the same questions, so expect a little less in real use.
 - **By voice:** keys and tablet, both right. 11 seconds for the first question, 4 for the next.
 
+### B Tags
+
+Tested on recorded frames, mostly with tag photos from one day and frames from another. The limits 0.42 and 0.55 were chosen on these same frames, so expect less in real use.
+
+| Thing | Frames with it | Clearly seen | Clear or maybe |
+|---|---|---|---|
+| Keys | 13 | 12 | 13 |
+| Tablet strip | 19 | 16 | 18 |
+| Lotion bottle, tagged from the front only | 10 | 3 | 4 |
+
+Of 580 checks on frames without the thing, 0 came out as clear and 26 as maybe.
+
 ## Known limits
+
+- **B Tags can be missed.** The bottle was missed when it lay on its side or in a dim drawer. Tag a thing from several sides, and again in dim light.
+- **Small things score low.** A sunscreen tube on a desk scored 0.47 and 0.59, and keys on a table 0.42. Zooming in further or cutting the background out of the tag photos hardly helped.
+- **Look-alikes match.** Another bunch of keys with a padlock was taken for the tagged one.
 
 - Keys can match a laptop keyboard. Water bottle and extension board were wrong in the test.
 - The guard held back all 10 PAN card frames in a 69-frame recording, plus 18 harmless ones. Its limit was chosen on those same frames, so it can still miss a card.
@@ -70,11 +106,12 @@ Without them the app still answers, but unchecked. Deleting the app deletes the 
 ```
 BSimulator/
   Glasses/   camera, speech in and out, taps, audio route, built-in commands
-  Memory/    Clip (MobileCLIP), SightMemory (stored views and search), Moondream (checks a photo),
+  Memory/    Clip (MobileCLIP), SightMemory (stored views and search), TagMatcher (compares a
+             frame with B Tags), Moondream (checks a photo),
              PrivacyGuard (what may leave the phone), Online (the AWS check)
-  Skills/    FindThingsSkill (Ask), RecorderSkill (Record), and the Skill protocol they follow
-  Models/    MobileCLIP2-S0 as Core ML, and its tokenizer table
-  UI/        the two tabs, settings and a debug log
+  Skills/    FindThingsSkill (Ask), TagSkill (B Tag), RecorderSkill (Record), and the Skill protocol they follow
+  Models/    MobileCLIP2-S0 as Core ML, its tokenizer table, and the average photo vector for B Tags
+  UI/        the three tabs, settings and a debug log
 Frameworks/  llama.cpp release b13489, iPhone part only
 ```
 

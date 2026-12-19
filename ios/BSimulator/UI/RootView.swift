@@ -1,7 +1,7 @@
 import AVFoundation
 import SwiftUI
 
-/// Two tabs: Ask finds things, Record saves photos and notes.
+/// Ask finds things, B Tag says which things matter, Record saves photos and notes.
 struct RootView: View {
     @EnvironmentObject var glasses: Glasses
     @Environment(\.scenePhase) private var scenePhase
@@ -11,7 +11,10 @@ struct RootView: View {
             AskView(finder: glasses.finder, recorder: glasses.recorder)
                 .tabItem { Label("Ask", systemImage: "magnifyingglass") }
                 .tag(Glasses.Tab.ask)
-            RecordView(recorder: glasses.recorder, finder: glasses.finder)
+            TagView(tagger: glasses.tagger)
+                .tabItem { Label("B Tag", systemImage: "tag") }
+                .tag(Glasses.Tab.tag)
+            RecordView(recorder: glasses.recorder, finder: glasses.finder, tagger: glasses.tagger)
                 .tabItem { Label("Record", systemImage: "record.circle") }
                 .tag(Glasses.Tab.record)
         }
@@ -23,11 +26,13 @@ struct RootView: View {
 /// makes iOS rebuild the running camera session while the screen waits, for a second or more.
 struct CameraPreview: UIViewRepresentable {
     let preview: PreviewView
+    /// Only the open tab may take the preview.
+    let active: Bool
 
     func makeUIView(context: Context) -> UIView { UIView() }
 
     func updateUIView(_ host: UIView, context: Context) {
-        guard preview.superview !== host else { return }
+        guard active, preview.superview !== host else { return }
         preview.frame = host.bounds
         preview.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         host.addSubview(preview)
@@ -48,6 +53,7 @@ struct CameraPreview: UIViewRepresentable {
 /// The live camera.
 struct CameraCard: View {
     @EnvironmentObject var glasses: Glasses
+    let tab: Glasses.Tab
 
     var body: some View {
         ZStack {
@@ -55,7 +61,7 @@ struct CameraCard: View {
             if AVCaptureDevice.authorizationStatus(for: .video) == .denied {
                 PermissionNote(text: "The camera is off for this app.")
             } else {
-                CameraPreview(preview: glasses.preview)
+                CameraPreview(preview: glasses.preview, active: glasses.tab == tab)
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: 20))

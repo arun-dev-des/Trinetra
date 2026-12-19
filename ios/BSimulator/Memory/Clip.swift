@@ -42,10 +42,18 @@ final class Clip: @unchecked Sendable {
     }
 
     /// One vector per region, joined end to end (regions.count * size numbers).
-    func embed(_ buffer: CVPixelBuffer) throws -> [Float] {
+    func embed(_ buffer: CVPixelBuffer) throws -> [Float] { try embed(buffer, Self.regions) }
+
+    /// One vector for a square in the middle of the frame. `side` is its width, as a part of the frame's width.
+    func embed(_ buffer: CVPixelBuffer, square side: Double) throws -> [Float] {
+        let height = side * Double(CVPixelBufferGetWidth(buffer)) / Double(CVPixelBufferGetHeight(buffer))
+        return try embed(buffer, [CGRect(x: (1 - side) / 2, y: (1 - height) / 2, width: side, height: height)])
+    }
+
+    private func embed(_ buffer: CVPixelBuffer, _ regions: [CGRect]) throws -> [Float] {
         let frame = CIImage(cvPixelBuffer: buffer, options: [.colorSpace: NSNull()])
         let w = frame.extent.width, h = frame.extent.height
-        let inputs = try Self.regions.map { r -> MLFeatureProvider in
+        let inputs = try regions.map { r -> MLFeatureProvider in
             let rect = CGRect(x: r.minX * w, y: (1 - r.maxY) * h, width: r.width * w, height: r.height * h)
             let scaled = frame.cropped(to: rect)
                 .transformed(by: CGAffineTransform(translationX: -rect.minX, y: -rect.minY))

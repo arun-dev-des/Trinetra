@@ -45,6 +45,10 @@ final class FindThingsSkill: Skill, ObservableObject {
 
     private var matches: [SightMemory.Match] = []
     private var confirmed: Set<Int> = []
+    /// The newest frame of the recording.
+    private var last: Frame?
+    /// Possible sightings of the B Tag asked for, until they have been checked.
+    private var unsure: Set<Int> = []
     private var rejected: Set<Int> = []
     private var places: [Int: String] = [:]
     private var lastHint = Date.distantPast
@@ -104,32 +108,56 @@ final class FindThingsSkill: Skill, ObservableObject {
 
     // MARK: - Watching
 
-    /// While recording, keeps the sharpest frame of each second. A hot phone slows down, then stops watching.
+    /// While recording, keeps the sharpest frame of each second. A hot phone slows down unless it has B Tags to look for, then stops watching.
     func onFrame(_ frame: Frame, _ g: Glasses) {
-        guard g.recorder.session != nil else { return best = nil }
+        guard !g.recorder.stopping else { return }  // `finishWatching` takes the last frame
+        guard g.recorder.session != nil else {
+            best = nil
+            last = nil
+            return
+        }
         guard let memory, search == nil else { return }  // looking things up needs the whole phone
         let heat = ProcessInfo.processInfo.thermalState
         guard heat != .critical else { return }
 
+        last = frame
         let sharpness = frame.sharpness
         if best == nil || sharpness > best!.sharpness { best = (frame, sharpness) }
-        guard !busy, frame.time.timeIntervalSince(windowStart) >= (heat == .serious ? 4 : 1), let keep = best else { return }
+        guard !busy, frame.time.timeIntervalSince(windowStart) >= (heat == .serious && g.tagger.matcher == nil ? 4 : 1), let keep = best else { return }
         windowStart = frame.time
         best = nil
+        Task { await look(at: keep.frame, memory, g) }
+    }
+
+    /// Looks at the frame still waiting when a recording ends. People often stop just after showing the thing.
+    func finishWatching(_ g: Glasses) async {
+        for _ in 0..<120 where busy { try? await Task.sleep(for: .milliseconds(50)) }
+        let waiting = [best?.frame, last].compactMap { $0 }
+        best = nil
+        last = nil
+        guard !busy, let memory else { return }
+        // The very last frame too: an earlier one may be sharper but not show the thing yet.
+        for (i, frame) in waiting.enumerated() where i == 0 || frame.time != waiting[0].time { await look(at: frame, memory, g) }
+    }
+
+    private func look(at frame: Frame, _ memory: SightMemory, _ g: Glasses) async {
         busy = true
-        Task {
-            let started = Date()
-            do {
-                if try await memory.add(keep.frame.pixelBuffer, at: keep.frame.time) == .replaced { replaced += 1 }
-                looked += 1
-                let count = await memory.count
-                if count != stored { stored = count }
-                milliseconds += Date().timeIntervalSince(started) * 1000
-                if looked == 5 || looked % 60 == 0 { await logStats(memory, g) }
-            } catch {
-                g.log("Couldn't store a view: \(error.localizedDescription)")
+        defer { busy = false }
+        let started = Date()
+        do {
+            let vectors = try await memory.embed(frame.pixelBuffer)
+            let hits = g.tagger.matcher?.hits(in: vectors) ?? []
+            if g.recorder.looked(frame, hits, g) {
+                if try await memory.add(frame.pixelBuffer, vectors, at: frame.time, keeping: g.tagger.lastSightings(except: hits)) == .replaced { replaced += 1 }
+                g.tagger.saw(hits, view: SightMemory.id(at: frame.time), g)
             }
-            busy = false
+            looked += 1
+            let count = await memory.count
+            if count != stored { stored = count }
+            milliseconds += Date().timeIntervalSince(started) * 1000
+            if looked == 5 || looked % 60 == 0 { await logStats(memory, g) }
+        } catch {
+            g.log("Couldn't store a view: \(error.localizedDescription)")
         }
     }
 
@@ -199,6 +227,7 @@ final class FindThingsSkill: Skill, ObservableObject {
         matches = []
         confirmed = []
         rejected = []
+        unsure = []
         places = [:]
         gaveUp = false
         lastHint = Date()
@@ -211,16 +240,53 @@ final class FindThingsSkill: Skill, ObservableObject {
             g.log("Search \"\(thing)\" in \(Int(Date().timeIntervalSince(started) * 1000)) ms: "
                   + found.map { String(format: "%.3f %@", $0.score, $0.time.formatted(date: .omitted, time: .standard)) }.joined(separator: " | "))
             guard !found.isEmpty else {
+                if let tag = g.tagger.tag(named: thing) {
+                    self.phase = .failed("Your \(tag.name) didn't come into view in a recording yet.")
+                    return g.say("I haven't seen your \(tag.name) in a recording yet.")
+                }
                 self.phase = .failed("Nothing is recorded yet. Open Record and press the red button first.")
                 return g.say("Nothing is recorded yet. Say start recording first.")
             }
             self.matches = found
+            if await self.useTag(memory, g) { return self.showSighting(g) }
             if self.moondream != nil || Online.isOn { g.say("Let me check.") }
             await self.askOnline(g)
             guard !Task.isCancelled else { return }
             try await self.showNext(g)
         }
     }
+
+    /// For a B Tag, puts the times it was seen first, newest first. True if it was surely seen.
+    private func useTag(_ memory: SightMemory, _ g: Glasses) async -> Bool {
+        guard let tag = g.tagger.tag(named: thing) else { return false }
+        let kept = await memory.ids
+        var seen: [TagSkill.Sighting] = []
+        for sighting in tag.sightings.reversed() where kept.contains(sighting.view) {
+            // One photo per minute is enough; "Not there" should go to another time, not the same second.
+            if !seen.contains(where: { $0.sure == sighting.sure && abs($0.time.timeIntervalSince(sighting.time)) < 60 }) { seen.append(sighting) }
+        }
+        seen = Array(seen.filter(\.sure).prefix(6)) + seen.filter { !$0.sure }.prefix(3)
+        guard !seen.isEmpty else { return false }
+        let ids = Set(seen.map(\.view))
+        matches = seen.map { SightMemory.Match(id: $0.view, time: $0.time, score: $0.score, region: Clip.regions[$0.region], looksLikeCard: false) } + matches.filter { !ids.contains($0.id) }
+        confirmed = Set(seen.filter(\.sure).map(\.view))
+        unsure = Set(seen.filter { !$0.sure }.map(\.view))
+        g.log("B Tag \"\(tag.name)\": \(confirmed.count) sure and \(seen.count - confirmed.count) unsure sightings")
+        return !confirmed.isEmpty
+    }
+
+    private func showSighting(_ g: Glasses) {
+        current = 0
+        present(g)
+    }
+
+    /// How sure Moondream is that the thing is in this stored view. Nil if it can't say.
+    func check(_ thing: String, view: Int, region: Int) async -> Float? {
+        guard let memory, let moondream, let photo = CIImage(contentsOf: memory.photo(view)) else { return nil }
+        return try? await moondream.sees(thing, in: photo, region: Clip.regions[region])
+    }
+
+    var memoryReady: Bool { memory != nil }
 
     /// The next match, for when the thing isn't where the last photo showed it.
     func next(_ g: Glasses) {
@@ -242,6 +308,7 @@ final class FindThingsSkill: Skill, ObservableObject {
         }
         if let moondream, !gaveUp {
             for i in matches.indices where i > current && !rejected.contains(matches[i].id) {
+                if !unsure.contains(matches[i].id), showUnsure(g) { return }
                 guard let photo = CIImage(contentsOf: memory.photo(matches[i].id)) else { continue }
                 phase = .searching("Checking photo \(i + 1) of \(matches.count)…")
                 if !reassured, Date().timeIntervalSince(asked) > 8 {
@@ -258,6 +325,7 @@ final class FindThingsSkill: Skill, ObservableObject {
                 confirmed.insert(matches[i].id)
                 return present(g)
             }
+            if showUnsure(g) { return }
             if !confirmed.isEmpty {
                 current = matches.count
                 phase = .noMore
@@ -273,6 +341,17 @@ final class FindThingsSkill: Skill, ObservableObject {
         }
         current += 1
         present(g)
+    }
+
+    /// Moondream wasn't sure about any possible sighting of a B Tag. Those still look more like the tag photos
+    /// than other photos match its name, so the best one is shown as "might be it". Once per question.
+    private func showUnsure(_ g: Glasses) -> Bool {
+        let left = unsure.subtracting(rejected)
+        unsure = []
+        guard confirmed.isEmpty, let i = matches.indices.filter({ left.contains(matches[$0].id) }).max(by: { matches[$0].score < matches[$1].score }) else { return false }
+        current = i
+        present(g)
+        return true
     }
 
     /// Online only: lets Claude look at the best three photos that may leave the phone, and puts the ones it is sure of first.
@@ -362,6 +441,7 @@ final class FindThingsSkill: Skill, ObservableObject {
         Task {
             await memory.forgetEverything()
             stored = 0
+            g.tagger.forgetSightings(g)
             g.say("Erased.")
         }
     }
@@ -378,16 +458,28 @@ final class FindThingsSkill: Skill, ObservableObject {
         "where", "where's", "is", "are", "was", "were", "did", "do", "does", "have", "has", "had", "can", "can't", "could", "cannot", "you", "i", "i've", "i'm", "we", "he", "she",
         "my", "the", "a", "an", "our", "his", "her", "that", "this", "those", "these", "any", "some", "find", "seen", "see", "saw", "lost", "look", "looking", "search", "for",
         "keep", "kept", "leave", "left", "put", "go", "gone", "last", "remember", "know", "tell", "me", "show", "please", "hey", "okay", "ok", "so", "and", "to", "at",
-        "anywhere", "somewhere", "today", "yesterday", "now", "it", "been", "be",
+        "anywhere", "somewhere", "today", "yesterday", "now", "it", "been", "be", "they", "them", "as", "there", "here", "again", "forgot", "forget", "then",
     ]
 
-    /// "Do you remember where I kept my water bottle?" -> "water bottle". Nil if it isn't a question about a thing.
+    /// "Yeah, I forgot. Do you remember where I kept my water bottle?" -> "water bottle". Nil if it isn't a question about a thing.
     static func thing(in text: String) -> String? {
-        var words = text.lowercased().replacingOccurrences(of: "’", with: "'")
+        text.split { ".?!".contains($0) }.compactMap { named(in: String($0)) }.last
+    }
+
+    private static func named(in sentence: String) -> String? {
+        var words = sentence.lowercased().replacingOccurrences(of: "’", with: "'")
             .split { !($0.isLetter || $0.isNumber || $0 == "'") }.map(String.init)
         // "Where is my" is often misheard: "what is my water bottle", "but is my water bottle".
         if words.count > 3, ["what", "but", "when", "wear", "were", "with"].contains(words[0]), ["is", "are"].contains(words[1]), words[2] == "my" { words[0] = "where" }
-        guard words.contains(where: triggers.contains) else { return nil }
+        // Usually the name comes after "where" or "find". If nothing does ("my keys, where are they"), look at the whole sentence.
+        let starts = [words.lastIndex { ["where", "where's"].contains($0) }, words.lastIndex(where: triggers.contains)].compactMap { $0 }
+        guard !starts.isEmpty else { return nil }
+        return starts.map { name(in: words[($0 + 1)...]) }.first { $0 != nil } ?? name(in: words[...])
+    }
+
+    /// The words left after taking "is my", "did you see the" and the like off both ends.
+    private static func name(in words: ArraySlice<String>) -> String? {
+        var words = words
         while let first = words.first, fillers.contains(first) { words.removeFirst() }
         while let last = words.last, fillers.contains(last) { words.removeLast() }
         return words.isEmpty || words.count > 6 ? nil : words.joined(separator: " ")

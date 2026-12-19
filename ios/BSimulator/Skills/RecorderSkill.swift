@@ -12,8 +12,24 @@ final class RecorderSkill: Skill, ObservableObject {
 
     static let maxSeconds = 600.0  // ten minutes
 
-    struct Session { let folder: URL; let started: Date; var photos = 0; var notes: [Recording.Note] = [] }
+    struct Session {
+        let folder: URL
+        let started: Date
+        /// Save only frames with a B Tag in them.
+        var tagsOnly = false
+        var photos = 0
+        var checked = 0
+        var notes: [Recording.Note] = []
+        /// B Tags surely seen, and the best unsure sightings of the others.
+        var seen: Set<UUID> = []
+        var maybe: [UUID: [(view: Int, hit: TagMatcher.Hit)]] = [:]
+    }
 
+    static let tagsOnlyKey = "tags.only"
+    static var tagsOnly: Bool { UserDefaults.standard.object(forKey: tagsOnlyKey) as? Bool ?? true }
+
+    /// True for the moment between pressing stop and the last frame being looked at.
+    private(set) var stopping = false
     /// The recording in progress, or nil.
     @Published private(set) var session: Session?
     /// Finished recordings, newest first.
@@ -77,40 +93,97 @@ final class RecorderSkill: Skill, ObservableObject {
             g.log("Recording didn't start: \(error.localizedDescription)")
             return g.say("I couldn't start recording. The phone may be full.")
         }
-        session = Session(folder: url, started: Date())
+        session = Session(folder: url, started: Date(), tagsOnly: Self.tagsOnly && g.tagger.matcher != nil && g.finder.memoryReady)
         windowStart = Date()
         files = 0
         best = nil
-        g.log("Recording to \(url.lastPathComponent)")
+        let tagsOnly = session?.tagsOnly == true
+        g.log("Recording to \(url.lastPathComponent)\(tagsOnly ? ", B Tags only" : "")")
         g.say("Recording.")
     }
 
-    func stop(_ g: Glasses, because reason: String = "") {
+    /// `check`: take the time to look at the last frame and at unsure sightings. Not possible when the app is leaving the screen.
+    func stop(_ g: Glasses, because reason: String = "", check: Bool = true) {
+        guard let session else { return }
+        guard check else { return end(g, because: reason, check: false) }
+        guard !stopping else { return }
+        stopping = true
+        Task {
+            if let last = best, !session.tagsOnly, !busy { save(last.frame, g) }
+            await g.finder.finishWatching(g)
+            for _ in 0..<20 where busy { try? await Task.sleep(for: .milliseconds(50)) }  // the last photo
+            end(g, because: reason, check: true)
+        }
+    }
+
+    private func end(_ g: Glasses, because reason: String, check: Bool) {
+        stopping = false
         guard let session else { return }
         self.session = nil
         best = nil
         g.updateCamera()
         g.log("Stopped: \(session.photos) frames in \(session.folder.lastPathComponent)")
-        g.say("\(reason)Saved \(Recording.count(session.photos, "photo"))\(session.notes.isEmpty ? "" : " and \(Recording.count(session.notes.count, "note"))").")
+        // What was seen isn't announced: the wearer just walks around, and asks later.
+        let unsure = session.maybe.filter { !session.seen.contains($0.key) }
+        let nothing = session.tagsOnly && session.photos == 0 && session.notes.isEmpty
+        let words = reason + (nothing ? "Stopped. None of your B Tags came into view."
+            : "Saved \(Recording.count(session.photos, "photo"))\(session.notes.isEmpty ? "" : " and \(Recording.count(session.notes.count, "note"))").")
+        g.say(words)
+        if session.photos == 0, session.notes.isEmpty { try? FileManager.default.removeItem(at: session.folder) }
         reload()
+        if check, !unsure.isEmpty { settle(unsure, g) }
+    }
+
+    /// Quietly asks Moondream about the B Tags that were only maybe seen, so Ask can answer at once. The photos are kept either way.
+    private func settle(_ unsure: [UUID: [(view: Int, hit: TagMatcher.Hit)]], _ g: Glasses) {
+        Task {
+            for (id, sightings) in unsure {
+                guard let name = g.tagger.name(id) else { continue }
+                for sighting in sightings.sorted(by: { $0.hit.score > $1.hit.score }).prefix(2) {
+                    guard let chance = await g.finder.check(name, view: sighting.view, region: sighting.hit.region) else { continue }
+                    g.log(String(format: "Moondream: %@ after recording? %.0f%%", name, chance * 100))
+                    guard chance >= FindThingsSkill.sure else { continue }
+                    g.tagger.confirm(id, view: sighting.view, g)
+                    break
+                }
+            }
+        }
+    }
+
+    /// Called for each frame that memory looked at while recording. Returns whether to keep it.
+    func looked(_ frame: Frame, _ hits: [TagMatcher.Hit], _ g: Glasses) -> Bool {
+        guard let session else { return !Self.tagsOnly || g.tagger.matcher == nil || !hits.isEmpty }  // stopped a moment ago
+        self.session?.checked += 1
+        for hit in hits {
+            if hit.sure { self.session?.seen.insert(hit.tag) } else { self.session?.maybe[hit.tag, default: []].append((SightMemory.id(at: frame.time), hit)) }
+        }
+        guard session.tagsOnly else { return true }
+        if !hits.isEmpty { save(frame, g) }
+        return !hits.isEmpty
     }
 
     func onFrame(_ frame: Frame, _ g: Glasses) {
-        guard let session else { return }
+        guard let session, !stopping else { return }
         guard frame.time.timeIntervalSince(session.started) < Self.maxSeconds else { return stop(g, because: "Ten minutes is the limit. ") }
+        guard !session.tagsOnly else { return }  // `looked` decides
         let sharpness = frame.sharpness
         if best == nil || sharpness > best!.sharpness { best = (frame, sharpness) }
         guard !busy, frame.time.timeIntervalSince(windowStart) >= 1, let keep = best else { return }
         windowStart = frame.time
         best = nil
+        save(keep.frame, g)
+    }
+
+    private func save(_ frame: Frame, _ g: Glasses) {
+        guard let session else { return }
         busy = true
         files += 1
         let file = String(format: "frame-%04d.jpg", files), folder = session.folder
-        let row = String(format: "%@,%.1f,%.1f\n", file, max(0, keep.frame.time.timeIntervalSince(session.started)), keep.sharpness)
+        let row = String(format: "%@,%.1f,%.1f\n", file, max(0, frame.time.timeIntervalSince(session.started)), frame.sharpness)
         Task {
             let problem = await Task.detached(priority: .utility) { () -> String? in
                 do {
-                    guard let jpeg = keep.frame.image?.jpegData(compressionQuality: 0.85) else { return "the photo couldn't be made" }
+                    guard let jpeg = frame.image?.jpegData(compressionQuality: 0.85) else { return "the photo couldn't be made" }
                     try jpeg.write(to: folder.appending(path: file))
                     try Self.append(row, to: folder.appending(path: "frames.csv"))
                     return nil
