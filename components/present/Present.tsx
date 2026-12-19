@@ -7,6 +7,7 @@ import { createEye, type Eye } from "./eye.ts";
 
 type Item = { word: string; slug: string; src: string | null; answer: { src: string; where: string; when: string } | null };
 type Data = { lead: string; seconds: number; opening: { word: string; src: string } | null; items: Item[] };
+const STATIC = process.env.NEXT_PUBLIC_STATIC === "1"; // the shared copy: plain files, no server
 const GLYPHS = "abcdefghijklmnopqrstuvwxyz";
 
 export function Present() {
@@ -63,12 +64,12 @@ export function Present() {
     let on = true, raf = 0, last = performance.now(), known = "";
     const load = async () => {
       try {
-        const r = await fetch("/api/present", { cache: "no-store" }), d = await r.json(); if (!on) return;
+        const r = await fetch(STATIC ? "/present.json" : "/api/present", { cache: "no-store" }), d = await r.json(); if (!on) return;
         if (!r.ok) return setProblem(d.message);
         const key = JSON.stringify(d); if (key !== known) { const first = !known; known = key; apply(d); const n = Number(location.hash.slice(1)); if (first && n > 0) turn(n - 1 - st.current.slide); } // #5 opens slide 5
       } catch { /* the server is restarting; keep showing what we have */ }
     };
-    load(); const poll = setInterval(load, 2500); // pictures added to the folder show up by themselves
+    load(); const poll = STATIC ? undefined : setInterval(load, 2500); // pictures added to the folder show up by themselves
 
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
@@ -96,6 +97,7 @@ export function Present() {
     const move = (e: PointerEvent) => { wake(); eye.current?.look((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1); };
     const key = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || ((e.key === "Enter" || e.key === " ") && (e.target as HTMLElement).closest?.("a, button"))) return;
+      if (SLIDES[st.current.slide]?.own && ["ArrowUp", "ArrowDown", " "].includes(e.key)) return;
       if (["ArrowRight", "PageDown", "Enter"].includes(e.key)) turn(1);
       else if (["ArrowLeft", "PageUp"].includes(e.key)) turn(-1);
       else if (e.key === "Home" || e.key === "0") turn(-9);
@@ -120,10 +122,10 @@ export function Present() {
     return () => { on = false; cancelAnimationFrame(raf); clearInterval(poll); clearTimeout(quiet); clearTimeout(hint); removeEventListener("pointermove", move); removeEventListener("keydown", key); removeEventListener("wheel", wheel); eye.current?.destroy(); eye.current = null; };
   }, [apply, go, turn, set, say, answer, router]);
 
-  const over = (e: React.DragEvent) => { if (!e.dataTransfer.types.includes("Files")) return; e.preventDefault(); e.dataTransfer.dropEffect = "copy"; const d = data.current; if (!st.current.dragging && d && st.current.slide < 0) { st.current.dragging = true; setDrag(d.items[st.current.i].word); } };
+  const over = (e: React.DragEvent) => { if (STATIC || !e.dataTransfer.types.includes("Files")) return; e.preventDefault(); e.dataTransfer.dropEffect = "copy"; const d = data.current; if (!st.current.dragging && d && st.current.slide < 0) { st.current.dragging = true; setDrag(d.items[st.current.i].word); } };
   const out = () => { st.current.dragging = false; setDrag(null); };
   const drop = async (e: React.DragEvent) => {
-    e.preventDefault(); const f = e.dataTransfer.files[0], item = data.current?.items[st.current.i]; out(); if (!f || !item || st.current.slide >= 0) return;
+    e.preventDefault(); const f = e.dataTransfer.files[0], item = data.current?.items[st.current.i]; out(); if (STATIC || !f || !item || st.current.slide >= 0) return;
     const fd = new FormData(); fd.append("file", f); fd.append("slug", item.slug); st.current.held = 0;
     try { const r = await fetch("/api/present", { method: "POST", body: fd }), d = await r.json(); if (!r.ok) return say(d.message); apply(d); say(`Picture set for ${item.word}`); }
     catch { say("That picture didn’t save. Is npm run dev still running?", 5000); }

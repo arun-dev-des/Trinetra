@@ -56,7 +56,7 @@ Written at 3:15 PM on 19 Dec 2026, after building had started. Scores come from 
 1. The problem, on the live page (1 min).
 2. Record the judges' own things on a table, then they ask for them (2 min).
 3. Ask for something never shown. It should say it hasn't seen it (30 s).
-4. Trace and failure: the evidence page (scroll down on slide 6), then `evals/score.py`, floor against now (1 min).
+4. Trace and failure: the evidence page (scroll down on slide 7), then `evals/score.py`, floor against now (1 min).
 5. Privacy: ask for a card, or show what the guard held back (30 s).
 
 ## Known failures

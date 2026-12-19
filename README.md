@@ -3,7 +3,7 @@
 A third eye that remembers where you keep things.
 
 - **The app:** [`ios/`](ios/README.md), an iPhone app that answers "where are my keys?" from what its camera has seen, offline.
-- **The pitch:** the rest of this repository, one page where "Where’s my" stays and the object changes, followed by two slides on how common forgetting is, one on what we are building, one on the models we tried, one that walks through a real question (→ for each step, C to switch question), one on how well the app does, and one on models and cost. On the results slide, press E, scroll down or use the button to open the evidence page (`/evidence`): everything we asked for at the venue, with the photos each version showed. Faces are hidden.
+- **The pitch:** the rest of this repository, one page where "Where’s my" stays and the object changes, followed by two slides on how common forgetting is, one that plays a demo of the app (Space plays, ↑ ↓ jump, M mutes), one with two real walks (↑ ↓ jump to each thing, Space plays), one on the models we tried, one that walks through a real question (→ for each step, C to switch question), one on how well the app does, and one on models and cost. On the results slide, press E, scroll down or use the button to open the evidence page (`/evidence`): everything we asked for at the venue, with the photos each version showed. Faces are hidden.
 
 ## Run the pitch
 
@@ -15,6 +15,10 @@ npm run dev
 ```
 
 Open http://localhost:3211/present
+
+## Share it
+
+Every push to `main` puts the pitch online with GitLab Pages: https://trinetra-0e05d1.gitlab.io/present/. `npm run static` makes the same plain files in `out/`.
 
 ## Present it
 

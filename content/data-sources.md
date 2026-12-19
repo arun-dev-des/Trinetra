@@ -36,3 +36,9 @@ Not used: "2.5 days a year looking for lost things" (sponsored by a tracker comp
 ## The "What happens when I ask" slide
 - Two real questions from the phone log, 19 Dec 2026. **Helmet**, 1:11 PM: search 128 ms, Moondream 95% on the first photo in 3.8 s. **Car**, 1:56 PM: search 149 ms, then 6, 15, 2, 20, 5 and 2%, 22.1 s in all. No car was ever filmed.
 - Photos and match scores are the ones the app used. The bars are drawn, not real values. MobileCLIP makes 19 lists of 512 numbers for each photo: the middle, and 18 zoomed-in parts.
+
+## The demo and the two walks (slides 3 and 4)
+
+- `demo.mp4`: a screen recording of the app on an iPhone, 19 December, 2:04 PM, at normal speed.
+- `walk-1.mp4` and `walk-2.mp4`: the 1:44 PM and 2:19 PM walks, rebuilt from the photos the app kept. Faces are hidden.
+- Answers, percentages and times come from the phone's log. Right or wrong was marked by eye.
