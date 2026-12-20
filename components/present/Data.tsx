@@ -19,7 +19,7 @@ export const SLIDES: Slide[] = [
     source: "Phone log, 19 December. The percentage is how sure Moondream was, then the time it took. Marked by us. “Mic system” is the speaker on a stand. In walk 2, “Christmas tree” was missed on the first try, then found with its photo from walk 1." },
   { share: 0, picture: "keys", title: <>What happens when I ask.</>, chart: How, steps: STEPS,
     source: "Two real questions from the phone log, 19 December, 1:11 PM and 1:56 PM. The bars are only a drawing of the numbers. After its check, Moondream gives a score for “yes”: 80% or more counts." },
-  { share: 0, picture: "keys", evidence: "/evidence?from=6", title: RESULT.title, lead: "The first version always showed its best guess. Now a second model checks it first, and can say no.", chart: Results, own: true,
+  { share: 0, picture: "keys", evidence: "/evidence?from=6", title: RESULT.title, lead: `I asked for ${RESULT.of} things here, and it got ${RESULT.now} right. A second model checks each photo, and can say no.`, chart: Results, own: true,
     source: `23 things we asked for at this venue, on an iPhone 15, marked by us. The check alone got ${RESULT.checked}; fixing two failures the same day made it ${RESULT.now}. 76 questions in all, 11 AM to 3:28 PM: half took under 4 seconds, and no photos were sent online.` },
   { share: 0, title: <>$0 for each question.</>, lead: "Every model runs on the phone, so there’s no server or AI bill when you ask.", chart: Cost,
     source: "Measured on an iPhone 15. Not counted: battery, storage and the one-time download. MobileCLIP2 is licensed for research only: to sell this, we’d need a licence or another search model." },
