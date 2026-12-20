@@ -3,7 +3,7 @@
 A third eye that remembers where you keep things.
 
 - **The app:** [`ios/`](ios/README.md), an iPhone app that answers "where are my keys?" from what its camera has seen, offline.
-- **The pitch:** the rest of this repository, one page where "Where’s my" stays and the object changes, followed by two slides on how common forgetting is, one that plays a demo of the app (Space plays, ↑ ↓ jump, M mutes), one with two real walks (↑ ↓ jump to each thing, Space plays), one on the models we tried, one that walks through a real question (→ for each step, C to switch question), one on how well the app does, and one on models and cost. On the results slide, press E, scroll down or use the button to open the evidence page (`/evidence`): everything we asked for at the venue, with the photos each version showed. Faces are hidden.
+- **The pitch:** the rest of this repository, one page that opens on the Black Mirror episode with the same idea. Next comes the eye, where "Where’s my" stays and the object changes, followed by one slide on how common forgetting is, one that plays a demo of the app (Space plays, ↑ ↓ jump, M mutes), one with two real walks (↑ ↓ jump to each thing, Space plays), one that walks through a real question (→ for each step, C to switch question), one on how well the app does, and one on models and cost. On the results slide, click a thing (or ↑ ↓) to see its photos. Press E, scroll down or use the button to open the evidence page (`/evidence`): everything we asked for at the venue, with the photos each version showed. Faces are hidden.
 
 ## Run the pitch
 
@@ -18,7 +18,9 @@ Open http://localhost:3211/present
 
 ## Share it
 
-Every push to `main` puts the pitch online with GitLab Pages: https://trinetra-0e05d1.gitlab.io/present/. `npm run static` makes the same plain files in `out/`.
+Live: https://trinetra-jade.vercel.app
+
+`npm run static` makes the same pitch as plain files in `out/`, ready for any web host.
 
 ## Present it
 
@@ -28,7 +30,7 @@ Every push to `main` puts the pitch online with GitLab Pages: https://trinetra-0
 | ↑ ↓ or 1–6 | Change the object on the eye |
 | A | Show the photo the prototype really took (band-aid, tablets, keys) |
 | Space | Pause the loop |
-| 0 | Back to the eye |
+| 0 | Back to the start |
 | F | Full screen |
 
 ## Change it

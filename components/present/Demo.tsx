@@ -1,15 +1,16 @@
 "use client";
-// The app itself: a screen recording from 19 December, 2:04 PM. Space or a click plays it, ↑ ↓ jump between the parts, M mutes.
+// The app itself: a narrated screen recording from 20 December, 5:41 PM. Space or a click plays it, ↑ ↓ jump between the parts, M mutes.
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Walk } from "./How.tsx";
 import { whole } from "./whole.ts";
 
 const PARTS = [
-  { at: 0, end: 13, name: "It remembers my walk", note: "20 seconds around the venue, 19 photos, kept on the phone" },
-  { at: 16, end: 30, name: "“Biscuit”", note: "Found. Seen 20 minutes ago" },
-  { at: 31, end: 39, name: "“Trash”", note: "Found. Seen 20 minutes ago" },
-  { at: 39.5, end: 55, name: "“Fire extinguisher”", note: "Found. Seen 20 minutes ago" },
-  { at: 60, end: 71, name: "“Christmas tree”", note: "Found. Seen 21 minutes ago" },
+  { at: 0, name: "It remembers my walks", note: "Two walks at the venue, kept on the phone" },
+  { at: 60.5, name: "“Where is the Christmas tree?”", note: "Found. Seen 1 day ago" },
+  { at: 76.5, name: "“Where is biscuit?”", note: "Found. Seen 1 day ago" },
+  { at: 88, name: "“Where is trash can?”", note: "Found. Seen 1 day ago" },
+  { at: 101, name: "“Where is the word Defy Expectations?”", note: "Found. Seen 1 day ago" },
+  { at: 115.5, name: "All in airplane mode", note: "No internet. It runs on the phone" },
 ];
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
@@ -37,7 +38,7 @@ export function Demo({ on }: Walk) {
         <video ref={video} src="/evidence/demo.mp4" playsInline preload="auto" onTimeUpdate={(e) => setNow(e.currentTarget.currentTime)} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onVolumeChange={(e) => setMuted(e.currentTarget.muted)} />
         {!playing && <svg viewBox="0 0 100 100" aria-hidden><circle cx="50" cy="50" r="50" /><path d="M40 29v42l34-21z" /></svg>}
       </button>
-      <i className="demo-bar" aria-hidden><i style={{ transform: `scaleX(${now / 70.24})` }} /></i>{muted && <p className="demo-mute">Sound off</p>}
+      <i className="demo-bar" aria-hidden><i style={{ transform: `scaleX(${now / 123.23})` }} /></i>{muted && <p className="demo-mute">Sound off</p>}
     </div>
   );
 }
