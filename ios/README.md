@@ -60,18 +60,50 @@ Tap (headset play / pause): next match. Double tap: what is stored. Long press: 
 
 ## Run it
 
-Needs a Mac with Xcode 26, and a real iPhone on iOS 17 or later (tested on an iPhone 15). The Simulator has no camera.
+Needs a Mac with Xcode 26, an Apple ID, and a real iPhone on iOS 17 or later (tested on an iPhone 15). The Simulator has no camera.
 
-1. Open `BSimulator.xcodeproj`, choose your own team under Signing, and run it on the phone.
-2. Add the two Moondream files (1.8 GB, too big for this repository). They come from `ggml-org/moondream2-20250414-GGUF` on Hugging Face, with the text model reduced to Q4_K_M. Name them `moondream2-text-q4.gguf` and `moondream2-vision-f16.gguf`, put both in a folder called `models`, and copy it over:
+### 1. Install the app
+
+1. Get the code: `git clone https://gitlab.com/arun.dev.des/Trinetra.git`
+2. Open `ios/BSimulator.xcodeproj` in Xcode.
+3. Select the BSimulator target, then Signing & Capabilities. Choose your own team and change the bundle identifier to one of your own, such as `com.yourname.bsimulator`.
+4. Connect the iPhone. If asked, turn on Developer Mode in Settings > Privacy & Security, and restart the phone.
+5. Choose the iPhone in Xcode and press Run. If iOS blocks the app, trust your certificate in Settings > General > VPN & Device Management.
+6. Allow the camera, microphone and speech recognition. The app is called **B Simulator** on the phone.
+
+### 2. Add Moondream
+
+Moondream checks each photo before the app answers. Without it the app still answers, but unchecked. Its two files (1.8 GB) are too big for this repository, so make them on the Mac. This needs [Homebrew](https://brew.sh) and downloads 3.7 GB:
 
 ```sh
-xcrun devicectl device copy to --device <your iPhone> \
-  --domain-type appDataContainer --domain-identifier com.arunkumar.bsimulator \
+brew install llama.cpp hf
+hf download ggml-org/moondream2-20250414-GGUF --local-dir moondream
+mkdir models
+llama-quantize moondream/moondream2-text-model-f16_ct-vicuna.gguf models/moondream2-text-q4.gguf Q4_K_M
+cp moondream/moondream2-mmproj-f16-20250414.gguf models/moondream2-vision-f16.gguf
+```
+
+Then copy them to the phone, with your iPhone's name and your bundle identifier:
+
+```sh
+xcrun devicectl device copy to --device "<your iPhone>" \
+  --domain-type appDataContainer --domain-identifier com.yourname.bsimulator \
   --source models --destination Documents/models
 ```
 
-Without them the app still answers, but unchecked. Deleting the app deletes the models and the memory.
+Close and reopen the app. Settings (the gear in the Ask tab) should show Moondream 2 as "Checks the photo". Deleting the app deletes the models and the memory.
+
+### 3. Test it
+
+| Do | Expect |
+|---|---|
+| In **Record**, start recording. Slowly show a few things, such as keys and a bottle, then stop | The recording appears in the list |
+| In **Ask**, say or type "Where are my keys?" | The photo with the keys outlined, and when it saw them |
+| Ask for something you never showed | "I don't think I've seen" it. This can take up to 28 seconds |
+| In **B Tag**, hold your keys in the box and say "Remember my keys". Record them again, then ask | A faster answer, from the newest clear sighting |
+| Turn on airplane mode and ask again | It still answers. If your phone's language has no offline speech recognition, type instead |
+
+If you have made a B Tag, recordings keep only tagged things. To record everything, turn off **Only save my B Tags** in the Record tab. The online check is optional and needs your own AWS setup (see above).
 
 ## Measured
 
