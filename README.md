@@ -18,7 +18,7 @@ In short: press record, show it your things, stop, then ask "Where are my keys?"
 ## What is here
 
 - **The app:** [`ios/`](ios/README.md), an iPhone app that answers "where are my keys?" from what its camera has seen, offline.
-- **The pitch:** the rest of this repository, one page that opens on the Black Mirror episode with the same idea. Next comes the eye, where "Where’s my" stays and the object changes, followed by one slide on how common forgetting is, one that plays a demo of the app (Space plays, ↑ ↓ jump, M mutes), one with two real walks (↑ ↓ jump to each thing, Space plays), one that walks through a real question (→ for each step, C to switch question), one on how well the app does, and one on models and cost. On the results slide, click a thing (or ↑ ↓) to see its photos. Press E, scroll down or use the button to open the evidence page (`/evidence`): everything we asked for at the venue, with the photos each version showed. Faces are hidden.
+- **The pitch:** the rest of this repository, one page that opens on the Black Mirror episode with the same idea. Next comes the eye, where "Where’s my" stays and the object changes, followed by one slide on how common forgetting is, one that plays a demo of the app (Space plays, ↑ ↓ jump, M mutes), one with two real walks (↑ ↓ jump to each thing, Space plays), one that walks through a real question (→ for each step, C to switch question), one on how well the app does, one on models and cost, and one with the links. On the results slide, click a thing (or ↑ ↓) to see its photos. Press E, scroll down or use the button to open the evidence page (`/evidence`): everything we asked for at the venue, with the photos each version showed. Faces are hidden.
 
 ## Present it
 
