@@ -2,7 +2,7 @@
 // One live page: "Where's my" stays, the word and the picture change. The eye closes on one memory and opens on the next.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { DataSlides, EYE, slideAt, SLIDES, START } from "./Data.tsx";
+import { DataSlides, EYE, EyeLinks, slideAt, SLIDES, START } from "./Data.tsx";
 import { createEye, type Eye } from "./eye.ts";
 
 type Item = { word: string; slug: string; src: string | null; answer: { src: string; where: string; when: string } | null };
@@ -138,6 +138,7 @@ export function Present() {
         <DataSlides at={slide} walk={{ ...walk, set }} />
         <h1 data-off={slide !== EYE ? "" : undefined}><span>{lead}</span><span className="word" ref={word}>&nbsp;</span></h1>
         <p className="log" data-off={slide !== EYE ? "" : undefined} ref={log} style={{ whiteSpace: "pre-line" }} aria-hidden />
+        <EyeLinks on={slide === EYE} />
       </div>
       <div className="note" data-off={note || problem ? undefined : ""} role="status">{problem ?? note ?? "\u00a0"}</div>
       {drag && <div className="drop">Drop to use for “{drag}”</div>}

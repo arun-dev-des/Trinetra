@@ -1,4 +1,4 @@
-// The page opens on the Black Mirror episode. Then the eye, and the slides after it: one on the problem, one on what we are building, one with two real walks, one on how a question travels, one on the result, one on what it costs. Sources and sums: content/data-sources.md
+// The page opens on the Black Mirror episode. Then the eye, and the slides after it: one on the problem, one on what we are building, one with two real walks, one on how a question travels, one on the result, one on what it costs, one with the links. Sources and sums: content/data-sources.md
 import Link from "next/link";
 import { Demo } from "./Demo.tsx";
 import { RESULT, Results } from "./Results.tsx";
@@ -23,6 +23,8 @@ export const SLIDES: Slide[] = [
     source: `23 things we asked for at this venue, on an iPhone 15, marked by us. The check alone got ${RESULT.checked}; fixing two failures the same day made it ${RESULT.now}. 76 questions in all, 11 AM to 3:28 PM: half took under 4 seconds, and no photos were sent online.` },
   { share: 0, title: <>$0 for each question.</>, lead: "Every model runs on the phone, so there’s no server or AI bill when you ask.", chart: Cost,
     source: "Measured on an iPhone 15. Not counted: battery, storage and the one-time download. MobileCLIP2 is licensed for research only: to sell this, we’d need a licence or another search model." },
+  { share: 0, title: <>Try it yourself.</>, lead: "Open these slides, or get the code and put the app on your iPhone.", chart: Links,
+    source: "To install the app you need a Mac with Xcode 26 and an iPhone on iOS 17 or later. The steps are in the GitLab README." },
 ];
 
 /** The order: the cover is -2, the eye is -1, then SLIDES from 0. In the address the eye is #1 and SLIDES start at #2. */
@@ -38,6 +40,23 @@ export function DataSlides({ at, walk }: { at: number; walk: Omit<Walk, "on"> })
       <p className="source">{s.source}</p>
     </section>
   ); })}</>;
+}
+
+const LINKS = [
+  { name: "Vercel", what: "The live slides and evidence", at: "trinetra-jade.vercel.app", qr: "/links/vercel.svg" },
+  { name: "GitLab", what: "The code and iPhone app guide", at: "gitlab.com/arun.dev.des/Trinetra", qr: "/links/gitlab.svg" },
+];
+/** Opens in a new tab, so the slides stay where they are. Lets go of the focus, so Enter and Space work on the slides again. */
+const out = (on: boolean) => ({ target: "_blank", rel: "noreferrer", tabIndex: on ? 0 : -1, onClick: (e: React.MouseEvent<HTMLElement>) => { e.stopPropagation(); e.currentTarget.blur(); } });
+
+function Links({ on }: Walk) {
+  return <ul className="links">{LINKS.map((l) => <li key={l.name}><a href={`https://${l.at}`} {...out(on)}>
+    <img src={l.qr} alt="" /><span><b>{l.name}</b><span>{l.what}</span><u>{l.at}</u></span></a></li>)}</ul>;
+}
+
+/** The same links, small, under the eye's question. */
+export function EyeLinks({ on }: { on: boolean }) {
+  return <p className="eye-links" data-off={on ? undefined : ""} aria-hidden={!on}>{LINKS.map((l) => <a key={l.name} href={`https://${l.at}`} {...out(on)}><b>{l.name}</b> <u>{l.at}</u></a>)}</p>;
 }
 
 const AGES = [
