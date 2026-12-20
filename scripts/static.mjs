@@ -1,4 +1,4 @@
-// Builds the pitch as plain files in out/, for GitLab Pages: npm run static
+// Builds the pitch as plain files in out/, for any web host: npm run static
 import { execFileSync } from "node:child_process";
 import fs from "node:fs/promises";
 import { load } from "../components/present/load.ts";

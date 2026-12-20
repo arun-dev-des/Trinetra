@@ -5,15 +5,13 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import live from "@/evals/live.json";
 import { CASES, GROUPS, LIMITS, ORDER, ROWS, SURE, type Answer, type Photo } from "./score.ts";
+import { cap, firstNote, nowNote, pct, Pic, say, src } from "./photo.tsx";
 
-const src = (n: string) => `/evidence/${n}.jpg`;
-const pct = (v: number) => `${Math.floor(v * 100)}%`, clock = (t: string) => `${+t.slice(0, 2) % 12 || 12}${t.slice(2)} ${+t.slice(0, 2) < 12 ? "AM" : "PM"}`, NAMES: Record<string, string> = { "christmas tree": "Christmas tree", tekion: "Tekion", "vision hack": "Vision Hack", "coca cola": "Coca-Cola", santa: "Santa", bisleri: "Bisleri", car: "car", "defy expectations": "Defy Expectation" }, say = (s: string) => NAMES[s] ?? s, cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+const clock = (t: string) => `${+t.slice(0, 2) % 12 || 12}${t.slice(2)} ${+t.slice(0, 2) < 12 ? "AM" : "PM"}`;
 const A = ROWS.filter((r) => r.a.right).length, B = ROWS.filter((r) => r.b.right).length, NOW = ROWS.filter((r) => r.now.right).length, N = ROWS.length;
-// Where the thing is, circled by hand, as shares of the photo: x, y, radius of the width.
-const RINGS: Record<string, [number, number, number]> = { "camera 142013_499": [.447, .53, .13], "sunscreen 143834_728": [.88, .463, .14], "plant 130453_706": [.21, .09, .14], "reframe 133006_022": [.29, .22, .21], "biscuit 134426_878": [.66, .33, .26], "chips 134426_878": [.49, .43, .2], "fire extinguisher 134410_867": [.665, .52, .18], "trash 134409_267": [.64, .5, .28], "bottle 133007_087": [.53, .45, .17], "santa 133003_088": [.5, .38, .14], "coca cola 131314_757": [.54, .485, .28], "shoe 131614_657": [.5, .6, .16], "vision hack 131425_865": [.37, .6, .22], "defy expectations 142040_436": [.47, .42, .29] };
 
 export function Evidence() {
-  const [back, setBack] = useState("/present#7"); // ?from=7 is the slide to go back to
+  const [back, setBack] = useState("/present#6"); // ?from=7 is the slide to go back to
   useEffect(() => { const from = Number(new URLSearchParams(location.search).get("from")); if (from >= 1 && from <= 9) setBack(`/present#${from}`); }, []);
   const [at, setAt] = useState(() => ORDER.findIndex((r) => r.c.thing === "camera")), [big, setBig] = useState<{ n: string; thing: string } | null>(null);
   const router = useRouter(), dialog = useRef<HTMLDialogElement>(null), row = ORDER[at];
@@ -63,8 +61,8 @@ export function Evidence() {
           <div className="ev-ask"><h2 aria-live="polite">“Where’s my {say(c.thing)}?”</h2>
             <div className="move"><button onClick={() => step(-1)} aria-label="Previous question">←</button><span>{at + 1} of {N}</span><button onClick={() => step(1)} aria-label="Next question">→</button></div></div>
           <div className="pair">
-            <Shown title="Search only" thing={c.thing} x={a} open={setBig} note={a.right ? "The first guess was right." : !c.ever_seen ? `There was never a ${say(c.thing)}. It guessed anyway.` : a.photo!.label === "unclear" ? c.note! : `No ${say(c.thing)} in this photo.`} />
-            <Shown title="Trinetra now" thing={c.thing} x={now} open={setBig} note={c.fixed ? c.fixed.how : c.note ?? (now.photo ? `${pct(now.photo.moondream!)} sure${now.right ? ", and right." : `, but no ${say(c.thing)} in this photo.`}` : `There was never a ${say(c.thing)}, and it said so.`)} />
+            <Shown title="Search only" thing={c.thing} x={a} open={setBig} note={firstNote(row)} />
+            <Shown title="Trinetra now" thing={c.thing} x={now} open={setBig} note={nowNote(row)} />
             <div className="ev-steps">
               <h3>What the check did</h3>
               <ol>{c.photos.map((p, i) => <Step key={p.photo} p={p} i={i} b={b} thing={c.thing} open={setBig} />)}</ol>
@@ -99,11 +97,6 @@ export function Evidence() {
 }
 
 const Dot = ({ ok }: { ok: boolean }) => <i className={ok ? "ev-mark ok" : "ev-mark no"} role="img" aria-label={ok ? "right" : "wrong"}>{ok ? "✓" : "✕"}</i>;
-
-function Pic({ n, thing }: { n: string; thing: string }) {
-  const r = RINGS[`${thing} ${n}`];
-  return <span className="ev-photo"><img src={src(n)} alt="" />{r && <svg viewBox="0 0 540 960" aria-hidden><circle cx={r[0] * 540} cy={r[1] * 960} r={r[2] * 540} /></svg>}</span>;
-}
 
 type Open = (v: { n: string; thing: string }) => void;
 function Shown({ title, thing, x, note, open }: { title: string; thing: string; x: Answer; note: string; open: Open }) {

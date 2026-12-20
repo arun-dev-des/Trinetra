@@ -785,7 +785,7 @@
     {
      "photo": "142029_504",
      "time": "2:20 PM",
-     "label": "unclear",
+     "label": "there",
      "moondream": 0.99,
      "seconds": 3.1
     },
@@ -818,7 +818,7 @@
      "seconds": null
     }
    ],
-   "note": "This is a speaker on a stand. We can’t see a mic, so we count it as wrong."
+   "confirmed": "The speaker on a stand. Marked unclear at first, then confirmed by the person who asked."
   },
   {
    "thing": "sunscreen",
